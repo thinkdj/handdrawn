@@ -1,0 +1,345 @@
+/* Handdrawn: a design system made with one pencil, navy at one end and red at the other.
+ *
+ *   <link rel="stylesheet" href="handdrawn.art.css" />   the drawings (made by draw.mjs)
+ *   <link rel="stylesheet" href="handdrawn.css" />       this file
+ *   <script src="handdrawn.js" defer></script>           anything that opens, picks, checks or charts. Everything else is HTML and CSS
+ *   <body class="hd">
+ *
+ * Navy does nearly all the drawing, so three other things carry the meaning:
+ *   pressure   how hard the pencil is pressed: outline, light, medium, crossed, filled. Harder means more on, more done
+ *   shape      a loop is pressed, a tray is written in, a box with crossed corners holds things
+ *   marks      circled is where you are, struck out is finished, and the red end marks what matters most
+ * data-tone="red" draws anything with the red end. In a form, red always means: fix this.
+ * The other tones are coloured pencils: amber, blue and green for the state something is in, 1 to 6 for the series in a chart.
+ *
+ * Every line is a mask over a flat colour, so anything here takes the colour of --hd-ink. */
+
+/* ---------- 1. paper, ink, lettering ---------- */
+@property --hd-draw { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+/* the page a flipbook is open at, how far the rubber has got, and how far the switch has rolled */
+@property --hd-gone { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@property --hd-page { syntax: "<integer>"; inherits: false; initial-value: 0; }
+@property --hd-rub-at { syntax: "<integer>"; inherits: false; initial-value: 0; }
+@property --hd-roll { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+:root,
+[data-hd-paper="day"] {
+  --hd-paper: #ffffff;
+  --hd-ink: #011b55;
+  --hd-soft: #48597f; /* second voice: hints, captions */
+  --hd-faint: #8593b3; /* lines that only decorate */
+  --hd-red: #c60000; /* the red end: what matters most, or what needs fixing */
+  --hd-amber: #a85a00; /* with red, the colours that mean something: building, beta, live */
+  --hd-blue: #1f66d6;
+  --hd-green: #15803d;
+  /* chart series, always taken in this order. Neighbours stay apart for colour-blind readers, on both papers */
+  --hd-chart-1: #1f66d6;
+  --hd-chart-2: #d4560b;
+  --hd-chart-3: #0a8f78;
+  --hd-chart-4: #7b4bd4;
+  --hd-chart-5: #b57f00;
+  --hd-chart-6: #c42a80;
+  --hd-on-ink: #ffffff;
+  color-scheme: light;
+}
+/* the other side of the sheet: white pencil on navy paper */
+[data-hd-paper="night"] {
+  --hd-paper: #011b55;
+  --hd-ink: #f2f5ff;
+  --hd-soft: #b9c5e8;
+  --hd-faint: #7388bd;
+  --hd-red: #ff665e;
+  --hd-amber: #ffb84d;
+  --hd-blue: #7db4ff;
+  --hd-green: #5fd38a;
+  --hd-chart-1: #4a90ff;
+  --hd-chart-2: #e5702c;
+  --hd-chart-3: #14b08e;
+  --hd-chart-4: #9a75f2;
+  --hd-chart-5: #c98f10;
+  --hd-chart-6: #de4f92;
+  --hd-on-ink: #011b55;
+  color-scheme: dark;
+}
+:root {
+  /* three voices: headings, running text, and the hand, for what's pencilled in (buttons, labels, notes) */
+  --hd-head: "EB Garamond", "Iowan Old Style", Georgia, serif;
+  --hd-text: "Nunito Sans", system-ui, "Segoe UI", sans-serif;
+  --hd-hand: "Patrick Hand", "Segoe Print", cursive;
+  --hd-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --hd-head-weight: 600;
+  --hd-hand-weight: 400;
+
+  --hd-size-0: 0.875rem;
+  --hd-size-1: 1rem;
+  --hd-size-2: 1.0625rem; /* text */
+  --hd-size-hand: 1.25rem; /* the hand's own size, since handwriting fonts run small */
+  --hd-size-3: 1.3rem;
+  --hd-size-4: 1.65rem;
+  --hd-size-5: clamp(1.9rem, 1.4rem + 2vw, 2.5rem);
+  --hd-size-6: clamp(2.6rem, 1.6rem + 4.6vw, 4.6rem);
+
+  /* the gaps between things. 2 to 4 inside a part, 5 and 6 between parts, 7 and 8 between sections */
+  --hd-space-1: 0.25rem;
+  --hd-space-2: 0.5rem;
+  --hd-space-3: 0.75rem;
+  --hd-space-4: 1rem;
+  --hd-space-5: 1.5rem;
+  --hd-space-6: 2rem;
+  --hd-space-7: 3rem;
+  --hd-space-8: 5rem;
+
+  --hd-quick: 0.16s;
+  --hd-stroke: 0.32s; /* the time one pencil mark takes */
+  --hd-boil: 0.42s; /* three redraws of a line */
+}
+
+[data-tone="red"] { --hd-ink: var(--hd-red); }
+[data-tone="amber"] { --hd-ink: var(--hd-amber); }
+[data-tone="blue"] { --hd-ink: var(--hd-blue); }
+[data-tone="green"] { --hd-ink: var(--hd-green); }
+[data-tone="1"] { --hd-ink: var(--hd-chart-1); }
+[data-tone="2"] { --hd-ink: var(--hd-chart-2); }
+[data-tone="3"] { --hd-ink: var(--hd-chart-3); }
+[data-tone="4"] { --hd-ink: var(--hd-chart-4); }
+[data-tone="5"] { --hd-ink: var(--hd-chart-5); }
+[data-tone="6"] { --hd-ink: var(--hd-chart-6); }
+.hd-red { color: var(--hd-red); }
+
+.hd,
+[data-hd-paper] {
+  background-color: var(--hd-paper);
+  color: var(--hd-ink);
+}
+.hd {
+  margin: 0;
+  font: 400 var(--hd-size-2)/1.6 var(--hd-text);
+  -webkit-font-smoothing: antialiased;
+}
+.hd,
+.hd *,
+.hd *::before,
+.hd *::after {
+  box-sizing: border-box;
+}
+.hd ::selection {
+  background: var(--hd-red);
+  color: var(--hd-on-ink);
+}
+/* red in a form means "fix this", so words in a field are selected in navy */
+.hd :is(input, textarea)::selection { background: var(--hd-ink); }
+:where(.hd) :focus-visible {
+  outline: 2.5px solid var(--hd-ink);
+  outline-offset: 7px;
+}
+.hd-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hd-h1,
+.hd-h2,
+.hd-h3,
+.hd-h4 {
+  margin: 0;
+  font-family: var(--hd-head);
+  font-weight: var(--hd-head-weight);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.hd-h1 { font-size: var(--hd-size-6); letter-spacing: -0.02em; line-height: 1.02; }
+.hd-h2 { font-size: var(--hd-size-5); letter-spacing: -0.01em; }
+.hd-h3 { font-size: var(--hd-size-4); }
+.hd-h4 { font-size: var(--hd-size-3); }
+/* type big enough to show the paper through it */
+.hd-h1,
+.hd-h2,
+.hd-grain {
+  mask: var(--hd-grain) 0 0 / 128px;
+  mask-clip: no-clip;
+}
+.hd-lead { margin: 0; font-size: var(--hd-size-3); line-height: 1.5; text-wrap: pretty; }
+.hd-p { margin: 0; max-inline-size: 66ch; text-wrap: pretty; }
+.hd-soft { color: var(--hd-soft); }
+.hd-hand { font: var(--hd-hand-weight) var(--hd-size-hand)/1.3 var(--hd-hand); }
+
+/* ---------- 2. how a line gets on the page ---------- */
+/* All ink is a pseudo-element: a flat colour seen through a drawing. */
+:where(
+  .hd-btn, .hd-ring, .hd-seg, .hd-seg span, .hd-input, .hd-card, .hd-box, .hd-menu, .hd-dialog, .hd-toast, .hd-check, .hd-radio, .hd-switch, .hd-slider,
+  .hd-under, .hd-circled, .hd-strike, .hd-shade, .hd-scratch, .hd-tab, .hd-nav a, .hd-tablist, .hd-pages a, .hd-step, .hd-steps li, .hd-fold, .hd-menu-item,
+  .hd-status, .hd-note, .hd-progress, .hd-skeleton, .hd-stamp, .hd-avatar, .hd-table tr, .hd-list li, .hd-cal button, .hd-bar, .hd-column i, .hd-press, .hd-quote, .hd-drop, .hd-empty,
+  .hd-pop, .hd-photo, .hd-top, .hd-foot, .hd-timeline > li, .hd-cal td
+)::before,
+:where(
+  .hd-btn, .hd-ring, .hd-seg span, .hd-input, .hd-card, .hd-menu, .hd-dialog, .hd-toast, .hd-check, .hd-radio, .hd-switch, .hd-slider,
+  .hd-under, .hd-circled, .hd-strike, .hd-shade, .hd-scratch, .hd-tab, .hd-nav a, .hd-tablist, .hd-pages a, .hd-step, .hd-steps li, .hd-menu-item,
+  .hd-status, .hd-progress, .hd-table tr, .hd-cal button, .hd-bar, .hd-column i, .hd-press, .hd-drop, .hd-skeleton,
+  .hd-pop, .hd-photo, .hd-timeline > li
+)::after {
+  position: absolute;
+  background: var(--hd-ink);
+  pointer-events: none;
+}
+
+/* Frames. The drawing comes in eight pieces, and the lines between the corners stretch, so it fits any box.
+ * --_c corner, --_e depth of a side, --_o how far the pencil goes outside the box */
+:where(.hd-btn:not([data-kind="plain"]), .hd-seg, .hd-input, .hd-card, .hd-box, .hd-photo, .hd-menu, .hd-pop, .hd-dialog, .hd-toast)::before {
+  --_side: calc(100% - 2 * var(--_c) + 1px);
+  --_at: calc(var(--_c) - 0.5px);
+  content: "";
+  inset: calc(-1 * var(--_o));
+  mask-repeat: no-repeat;
+  mask-size:
+    var(--_c) var(--_c), var(--_c) var(--_c), var(--_c) var(--_c), var(--_c) var(--_c),
+    var(--_side) var(--_e), var(--_side) var(--_e), var(--_e) var(--_side), var(--_e) var(--_side);
+  mask-position:
+    0 0, 100% 0, 100% 100%, 0 100%,
+    var(--_at) 0, var(--_at) 100%, 0 var(--_at), 100% var(--_at);
+}
+:where(.hd-btn, .hd-seg)::before { --_c: calc(27px * var(--hd-k, 1)); --_e: calc(10px * var(--hd-k, 1)); --_o: calc(5px * var(--hd-k, 1)); mask-image: var(--hd-loop-1); }
+:where(.hd-input)::before { --_c: 20px; --_e: 12px; --_o: 7px; mask-image: var(--hd-tray); }
+:where(.hd-card, .hd-box, .hd-photo, .hd-menu, .hd-pop, .hd-dialog, .hd-toast)::before { --_c: 26px; --_e: 14px; --_o: 9px; mask-image: var(--hd-box-1); }
+:where(.hd-card, .hd-box, .hd-photo):nth-child(even)::before { mask-image: var(--hd-box-2); }
+
+/* Marks that get drawn while you watch. --hd-draw runs from 0% to 114% and wipes the drawing in along the stroke */
+:where(
+  .hd-btn, .hd-ring, .hd-seg span, .hd-input, .hd-check, .hd-radio, .hd-under, .hd-circled, .hd-strike, .hd-shade, .hd-scratch,
+  .hd-tab, .hd-nav a, .hd-pages a, .hd-cal button, .hd-menu-item, .hd-step, .hd-drop
+)::after {
+  content: "";
+  mask-image: var(--_art), linear-gradient(100deg, #000 calc(var(--hd-draw) - 14%), transparent var(--hd-draw));
+  mask-size: var(--_size, 100% 100%), 100% 100%;
+  mask-repeat: var(--_repeat, no-repeat), no-repeat;
+  mask-composite: intersect;
+  transition: --hd-draw var(--hd-stroke) ease-out, opacity var(--hd-quick);
+}
+
+/* The boil: a line redrawn three times over, the way a pencil animation breathes. Only while you're pointing at it */
+@keyframes hd-boil-loop { 0% { mask-image: var(--hd-loop-1); } 33.3% { mask-image: var(--hd-loop-2); } 66.6% { mask-image: var(--hd-loop-3); } }
+@keyframes hd-boil-box { 0% { mask-image: var(--hd-box-1); } 50% { mask-image: var(--hd-box-2); } }
+@keyframes hd-boil-ring { 0% { mask-image: var(--hd-ring-1); } 33.3% { mask-image: var(--hd-ring-2); } 66.6% { mask-image: var(--hd-ring-3); } }
+
+/* The shadow under things that lie on top of the page: hatching along two sides */
+:where(.hd-card[data-lift], .hd-photo[data-lift], .hd-menu, .hd-pop, .hd-dialog, .hd-toast)::after {
+  --_s: 10px;
+  content: "";
+  inset: 0;
+  translate: var(--_s) var(--_s);
+  clip-path: polygon(calc(100% - var(--_s)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--_s)), calc(100% - var(--_s)) calc(100% - var(--_s)));
+  mask: var(--hd-press-2) 0 0 / 128px;
+}
+
+/* ---------- 3. pressure ---------- */
+/* data-press="0" to "4" shades anything. 0 is bare paper */
+:where(.hd-press, .hd-status, .hd-bar, .hd-column i) { --_press: none; }
+[data-press="1"] { --_press: var(--hd-press-1); }
+[data-press="2"] { --_press: var(--hd-press-2); }
+[data-press="3"] { --_press: var(--hd-press-3); }
+[data-press="4"] { --_press: var(--hd-press-4); }
+.hd-press { position: relative; isolation: isolate; }
+.hd-press[data-press]:not([data-press="0"])::after { content: ""; inset: 0; z-index: -1; mask: var(--_press) 0 0 / 128px; }
+.hd-press[data-press="4"] { color: var(--hd-on-ink); }
+
+/* big letters, outlined and then shaded in. data-text repeats the word for the shading */
+.hd-word {
+  position: relative;
+  display: inline-block;
+  padding: 0.06em 0.08em 0.1em;
+  color: var(--hd-paper);
+  font-family: var(--hd-head);
+  font-weight: 800;
+  line-height: 1;
+  -webkit-text-stroke: 0.04em var(--hd-ink);
+  paint-order: stroke fill;
+  mask: var(--hd-grain) 0 0 / 128px;
+  mask-clip: no-clip;
+}
+.hd-word[data-press]:not([data-press="0"])::before {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--hd-ink);
+  -webkit-text-stroke: 0;
+  mask: var(--_press) 0 0 / 128px;
+}
+
+/* ---------- 4. marks on words ---------- */
+.hd-under, .hd-circled, .hd-strike, .hd-shade, .hd-scratch { position: relative; display: inline-block; isolation: isolate; color: inherit; background: none; }
+.hd-under::after, .hd-circled::after, .hd-strike::after, .hd-shade::after, .hd-scratch::after { --hd-draw: 114%; transition-duration: 0.6s; }
+.hd-under::after { inset: auto -2% -0.22em; block-size: 0.4em; --_art: var(--hd-under-1); }
+.hd-under[data-twice]::after { inset-block-end: -0.34em; block-size: 0.55em; --_art: var(--hd-under-2); }
+.hd-circled { padding-inline: 0.1em; }
+.hd-circled::after { inset: -0.3em -0.5em -0.32em; --_art: var(--hd-circle); }
+.hd-strike::after { inset: calc(50% - 0.26em) -3% auto; block-size: 0.52em; --_art: var(--hd-strike); }
+.hd-scratch::after { inset: 8% -3%; --_art: var(--hd-scratch); }
+.hd-shade::after { inset: 0.05em -0.3em -0.02em; z-index: -1; opacity: 0.3; --_art: var(--hd-shade); }
+/* add data-hd-draw and handdrawn.js holds the mark back until it's on screen */
+.hd-js [data-hd-draw]:not(.hd-seen)::after { --hd-draw: 0%; }
+
+.hd-link { color: inherit; text-decoration: underline 1.6px; text-underline-offset: 0.22em; text-decoration-skip-ink: none; transition: text-decoration-thickness var(--hd-quick); }
+/* wavy, for a line long enough to wrap, where a drawn mark can't follow the words */
+.hd-link[data-wavy] { text-decoration: underline wavy var(--hd-ink) 1.5px; text-underline-offset: 0.28em; }
+.hd-line { block-size: 8px; margin: 0; border: 0; background: var(--hd-ink); mask: var(--hd-line) center / 100% 100% no-repeat; }
+.hd-line[data-down] { inline-size: 8px; block-size: auto; align-self: stretch; mask-image: var(--hd-line-down); }
+.hd-line[data-dashed] { block-size: 10px; mask: var(--hd-dashes) 0 0 / 240px 10px repeat-x; }
+.hd-line[data-wavy] { block-size: 14px; mask: var(--hd-wave) 0 0 / 192px 14px repeat-x; }
+.hd-arrow { display: inline-block; flex: none; inline-size: 72px; aspect-ratio: 96 / 64; background: var(--hd-ink); mask: var(--hd-arrow) center / 100% 100% no-repeat; }
+.hd-arrow[data-long] { inline-size: 120px; aspect-ratio: 150 / 34; mask-image: var(--hd-arrow-long); }
+
+/* the pencil: navy tip on the left, red on the right. data-line runs a line into one end and out of the other */
+.hd-pen { position: relative; display: inline-block; flex: none; inline-size: 300px; max-inline-size: 100%; aspect-ratio: 300 / 24; }
+.hd-pen::before, .hd-pen::after { content: ""; position: absolute; inset: 0; background: var(--hd-ink); mask: var(--hd-pen) center / 100% 100% no-repeat; }
+.hd-pen::after { background: var(--hd-red); mask-image: var(--hd-pen-red); }
+.hd-pen[data-line] { --_w: min(300px, 60%); --_l: calc(50% - var(--_w) / 2 + 7px); display: block; justify-self: stretch; inline-size: 100%; block-size: 24px; aspect-ratio: auto; }
+.hd-pen[data-line]::before { mask: var(--hd-pen) center / var(--_w) auto no-repeat, var(--hd-line) 0 50% / var(--_l) 8px no-repeat; }
+.hd-pen[data-line]::after { mask: var(--hd-pen-red) center / var(--_w) auto no-repeat, var(--hd-line) 100% 50% / var(--_l) 8px no-repeat; }
+.hd-clip { display: inline-block; inline-size: 34px; block-size: 66px; background: var(--hd-ink); mask: var(--hd-clip) center / 100% 100% no-repeat; }
+.hd-bubble { position: relative; display: inline-block; padding: 0.5em 1.25em 1.15em 1.15em; font: var(--hd-hand-weight) var(--hd-size-3)/1.1 var(--hd-hand); white-space: nowrap; }
+.hd-bubble::before { content: ""; position: absolute; inset: 0; background: var(--hd-ink); mask: var(--hd-bubble) center / 100% 100% no-repeat; }
+
+.hd-icon { display: inline-block; flex: none; inline-size: 1.4em; block-size: 1.4em; vertical-align: -0.34em; background: currentColor; mask: var(--hd-icons) var(--at) / var(--sheet) no-repeat; }
+.hd-icon[data-icon="spin"] { animation: hd-spin 0.9s steps(9) infinite; }
+@keyframes hd-spin { to { rotate: 1turn; } }
+
+/* ---------- 16. turning the sheet over: the other side spills out of the button like ink ---------- */
+/* <button class="hd-ring" data-hd-turn><i class="hd-sky"></i></button>. The moon by day and the sun by night, since that's what you'd get.
+ * One sets as the other rises. Point at it and the sun's rays turn, or the moon rocks and its stars twinkle */
+.hd-sky { position: relative; display: block; inline-size: 30px; block-size: 30px; overflow: clip; border-radius: 50%; }
+.hd-sky::before, .hd-sky::after { content: ""; position: absolute; inset: 0; background: currentColor; mask: var(--hd-moon) 0 0 / 100% 400% no-repeat; transition: translate 0.5s cubic-bezier(0.3, 1.25, 0.5, 1), rotate 0.5s ease-out; }
+.hd-sky::after { mask-image: var(--hd-sun); translate: 0 110%; rotate: -70deg; }
+:root[data-hd-paper="night"] .hd-sky::before { translate: 0 110%; rotate: 70deg; }
+:root[data-hd-paper="night"] .hd-sky::after { translate: none; rotate: none; }
+[data-hd-turn]:is(:hover, :focus-visible) > .hd-sky::before { animation: hd-four-pages 1.1s steps(4) infinite, hd-rock 0.9s ease-in-out infinite alternate; }
+[data-hd-turn]:is(:hover, :focus-visible) > .hd-sky::after { animation: hd-four-pages 0.5s steps(4) infinite; }
+@keyframes hd-four-pages { to { mask-position: 0 133.333%; } }
+@keyframes hd-rock { from { rotate: -9deg; } to { rotate: 9deg; } }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+  ::view-transition-old(root) { animation: none; }
+  ::view-transition-new(root) { animation: hd-spill 0.8s cubic-bezier(0.7, 0, 0.2, 1); }
+}
+@keyframes hd-spill { from { clip-path: circle(0 at var(--hd-x, 50%) var(--hd-y, 0)); } to { clip-path: circle(150vmax at var(--hd-x, 50%) var(--hd-y, 0)); } }
+
+/* ---------- 17. for everyone ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hd *, .hd *::before, .hd *::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .hd-icon[data-icon="spin"] { animation-duration: 3s !important; animation-iteration-count: infinite !important; }
+}
+/* high contrast mode paints over the drawings, so fall back to real borders */
+@media (forced-colors: active) {
+  .hd *::before, .hd *::after { forced-color-adjust: none; background: CanvasText; }
+  .hd-btn, .hd-ring, .hd-input, .hd-card, .hd-photo, .hd-menu, .hd-pop, .hd-dialog, .hd-toast, .hd-seg { border: 1px solid; }
+  .hd-status::before { background: none; }
+  .hd-options .is-at { outline: 2px solid Highlight; outline-offset: -2px; }
+  .hd-input:focus-within { outline: 2px solid; outline-offset: 2px; }
+  .hd-icon, .hd-line, .hd-arrow, .hd-clip { forced-color-adjust: none; background: CanvasText; }
+  .hd-btn::after, .hd-ring::after, .hd-seg span::after { content: none; }
+  .hd-btn:is([data-kind="filled"], [aria-pressed="true"]), .hd-ring:is([data-kind="filled"], [aria-pressed="true"]), .hd-seg :checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
