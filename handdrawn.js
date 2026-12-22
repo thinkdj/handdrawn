@@ -4,6 +4,10 @@
  *   popovertarget="id"      a menu (.hd-menu) or a popover (.hd-pop) lands under the button that opened it. Arrow keys walk a menu
  *   data-hd-peek="id"       on a link: point at it, or Tab to it, and that .hd-pop shows. Give the .hd-pop popover="manual"
  *   data-hd-burger          the button in a .hd-top that opens its nav at the side, when there's no room for it
+ *   data-hd-calendar        a month to pick a day from. data-min and data-max are its ends, data-hd-off="sat sun 2027-01-26" the days
+ *                           that are taken, and data-hd-range picks a first and last day. Fires "hd:pick" with detail.date, from and to
+ *   data-hd-date            on a .hd-input: its date field opens a calendar. Two fields are a first and last day. min and max come
+ *                           from the inputs, and data-hd-off works here too
  *   data-hd-reveal          a button beside a password that shows it
  *   data-hd-draw            the mark is drawn when it scrolls into view
  *   data-hd-turn            a button that turns the sheet over, day and night. Fires "hd:turn" on the document
@@ -179,6 +183,145 @@
     el.addEventListener("focusout", wait);
     wait();
     return gone;
+  }
+
+  // ---------- calendar ----------
+  var DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function noon(key) { return new Date(key + "T12:00"); }
+  // why a day can't be had: it's past one of the ends, or it's taken. "" when it can
+  function closed(key, o) {
+    if ((o.min && key < o.min) || (o.max && key > o.max)) return "past";
+    var off = (o.off || "").toLowerCase().split(/\s+/);
+    return off.indexOf(key) > -1 || off.indexOf(DAYS[noon(key).getDay()]) > -1 ? "taken" : "";
+  }
+  function calendar(el, o) {
+    var d = el.dataset, given = (d.hdCalendar || "").split(/\s+/);
+    o = o || { min: d.min, max: d.max, off: d.hdOff, range: "hdRange" in d };
+    var today = iso(new Date()), from = given[0] || "", to = (o.range && given[1]) || "", at;
+    var title = make("span", { "aria-live": "polite" }), grid = make("table", {}), says = make("p", { class: "hd-hint", "aria-live": "polite" });
+    var back = step("left", "Previous month", -1), on = step("right", "Next month", 1);
+    function step(name, label, by) {
+      var b = make("button", { class: "hd-ring", "data-size": "small", type: "button", "aria-label": label }, [icon(name)]);
+      b.addEventListener("click", function () { if (b.getAttribute("aria-disabled") !== "true") { move(0, by); draw(); } });
+      return b;
+    }
+    // it never goes past the ends
+    function go(date) { var key = iso(date); at = noon(o.min && key < o.min ? o.min : o.max && key > o.max ? o.max : key); }
+    // months are different lengths: 31 January plus a month is the last of February
+    function move(days, months) {
+      if (months) {
+        var last = new Date(at.getFullYear(), at.getMonth() + months + 1, 0).getDate();
+        go(new Date(at.getFullYear(), at.getMonth() + months, Math.min(at.getDate(), last), 12));
+      } else go(new Date(at.getFullYear(), at.getMonth(), at.getDate() + days, 12));
+    }
+    function buttons() { return all("[data-day]", grid); }
+    // the circles and the shading between them, put on the buttons that are there, so they're seen being drawn
+    function mark(maybe) {
+      var a = from, b = to || maybe || "";
+      if (a && b && b < a) { a = b; b = from; }
+      buttons().forEach(function (x) {
+        var key = x.dataset.day, cell = x.parentNode, within = o.range && a && b && a !== b && key >= a && key <= b;
+        x.setAttribute("aria-pressed", String(key === from || key === to));
+        x.tabIndex = key === iso(at) ? 0 : -1;
+        if (within) cell.dataset.in = to ? "yes" : "maybe"; else delete cell.dataset.in;
+        if (within && (key === a || key === b)) cell.dataset.edge = key === a ? "from" : "to"; else delete cell.dataset.edge;
+      });
+      if (!o.range) return;
+      var said = "Pick the first day.";
+      if (from && !to) said = "Now the last day.";
+      if (from && to) { var n = Math.round((noon(to) - noon(from)) / 864e5) + 1; said = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" }).formatRange(noon(from), noon(to)) + ", " + n + (n === 1 ? " day" : " days"); }
+      if (says.textContent !== said) says.textContent = said;
+    }
+    function draw(focus) {
+      var y = at.getFullYear(), m = at.getMonth(), lead = (new Date(y, m, 1).getDay() + 6) % 7, count = new Date(y, m + 1, 0).getDate();
+      title.textContent = at.toLocaleDateString(lang, { month: "long", year: "numeric" });
+      back.setAttribute("aria-disabled", String(!!o.min && iso(new Date(y, m, 0, 12)) < o.min));
+      on.setAttribute("aria-disabled", String(!!o.max && iso(new Date(y, m + 1, 1, 12)) > o.max));
+      var head = make("tr", {}), body = make("tbody", {}), row;
+      for (var i = 0; i < 7; i++) {
+        var day = new Date(2024, 0, 1 + i); // a Monday
+        head.append(make("th", { scope: "col", abbr: day.toLocaleDateString(lang, { weekday: "long" }) }, [day.toLocaleDateString(lang, { weekday: "short" }).slice(0, 2)]));
+      }
+      for (i = 0; i < lead + count; i++) {
+        if (i % 7 === 0) body.append((row = make("tr", {})));
+        if (i < lead) { row.append(make("td", {})); continue; }
+        var date = new Date(y, m, i - lead + 1, 12), key = iso(date), off = closed(key, o);
+        var b = make("button", { type: "button", "data-day": key, "aria-label": date.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" }) }, [String(date.getDate())]);
+        if (key === today) b.setAttribute("aria-current", "date");
+        // these can still be reached with the arrow keys, or you'd fall into the gaps
+        if (off) { b.setAttribute("aria-disabled", "true"); b.dataset.off = off; }
+        row.append(make("td", {}, [b]));
+      }
+      grid.replaceChildren(make("thead", {}, [head]), body);
+      mark();
+      if (focus) grid.querySelector('[tabindex="0"]').focus();
+    }
+    grid.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-day]");
+      if (!b || b.dataset.off) return;
+      var key = b.dataset.day;
+      if (!o.range) { from = key; to = ""; }
+      else if (!from || to) { from = key; to = ""; }
+      else if (key < from) { to = from; from = key; }
+      else to = key;
+      at = noon(key);
+      mark();
+      if (!o.range || to) el.dispatchEvent(new CustomEvent("hd:pick", { bubbles: true, detail: { date: from, from: from, to: to || from } }));
+    });
+    if (o.range) ["pointerover", "focusin"].forEach(function (type) {
+      grid.addEventListener(type, function (e) { var b = e.target.closest("[data-day]"); if (b && from && !to) mark(b.dataset.day); });
+    });
+    grid.addEventListener("keydown", function (e) {
+      var by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key], month = { PageUp: -1, PageDown: 1 }[e.key];
+      if (!by && !month) return;
+      e.preventDefault();
+      move(by || 0, (month || 0) * (e.shiftKey ? 12 : 1));
+      draw(true);
+    });
+    el.replaceChildren(make("header", {}, [back, title, on]), grid);
+    if (o.range) el.append(says);
+    go(noon(from || today));
+    draw();
+    return { el: el, set: function (a, b) { from = a || ""; to = (o.range && b) || ""; go(noon(from || today)); draw(); }, focus: function () { grid.querySelector('[tabindex="0"]').focus({ preventScroll: true }); } };
+  }
+
+  // ---------- a date field: the browser's own, with our calendar. Typing still works ----------
+  function dateField(box) {
+    var a = all('input[type="date"]', box), b = a[1], id = "hd-date-" + ++uid, cal;
+    a = a[0];
+    if (!a || !box.showPopover) return;
+    function limits() { return { min: a.min, max: (b || a).max, off: box.dataset.hdOff, range: !!b }; }
+    var button = make("button", { class: "hd-ring", "data-kind": "plain", "data-size": "small", type: "button", popovertarget: id, "aria-haspopup": "dialog", "aria-label": "Open the calendar" }, [icon("calendar")]);
+    var sheet = make("div", { class: "hd-pop", id: id, popover: "", role: "dialog", "aria-label": b ? "Pick the first and last day" : "Pick a day" });
+    button.disabled = a.disabled || a.readOnly;
+    box.append(button, sheet);
+    box.dataset.hdDate = "on";
+    stick(sheet, box, function (open) {
+      button.setAttribute("aria-expanded", String(open));
+      if (open) cal.focus();
+    });
+    // made afresh each time, since the ends may have moved
+    sheet.addEventListener("beforetoggle", function (e) {
+      if (e.newState !== "open") return;
+      cal = calendar(make("div", { class: "hd-cal" }), limits());
+      cal.set(a.value, b && b.value);
+      sheet.replaceChildren(cal.el);
+    });
+    sheet.addEventListener("hd:pick", function (e) {
+      a.value = e.detail.from;
+      if (b) b.value = e.detail.to;
+      [a, b].forEach(function (x) { if (x) { tell(x, "input"); tell(x, "change"); } });
+      sheet.hidePopover();
+      button.focus();
+    });
+    // what's typed is held to the same days
+    function check() {
+      a.setCustomValidity(a.value && closed(a.value, limits()) === "taken" ? "That day is taken" : "");
+      if (b) b.setCustomValidity(b.value && a.value && b.value < a.value ? "It ends before it starts" : b.value && closed(b.value, limits()) === "taken" ? "That day is taken" : "");
+    }
+    box.addEventListener("input", check);
+    check();
   }
 
   // ---------- small ones, all by delegation ----------
@@ -425,12 +568,15 @@
     if (!doc.querySelector("dialog.hd-dialog[open]")) root.style.setProperty("--hd-bar", Math.max(0, innerWidth - root.clientWidth) + "px");
   }).observe(root);
 
+  function month(el) { calendar(el); }
   function start(from) {
     once("[data-hd-tabs]", from, tabs);
     once(".hd-menu[popover][id]", from, menu);
     once(".hd-pop[popover][id]:not([data-hd-date] > *)", from, pop);
     once("[data-hd-peek]", from, peek);
     once("[data-hd-burger]", from, burger);
+    once("[data-hd-calendar]", from, month);
+    once("[data-hd-date]", from, dateField);
     all(".hd-slider > input", from).forEach(slide);
     all(".hd-check[data-mixed]", from).forEach(function (c) { c.indeterminate = true; });
     all("[data-hd-turn]", from).forEach(function (b) { b.setAttribute("aria-pressed", String(root.dataset.hdPaper === "night")); });

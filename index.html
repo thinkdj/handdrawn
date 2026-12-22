@@ -105,6 +105,7 @@
             <li><a href="#open">Things that open</a></li>
             <li><a href="#telling">Telling</a></li>
             <li><a href="#holding">Holding</a></li>
+            <li><a href="#dates">Dates</a></li>
             <li><a href="#use">Use it</a></li>
           </ul>
         </nav>
@@ -588,8 +589,8 @@
                 <thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col" data-number>Size</th></tr></thead>
                 <tbody>
                   <tr><th scope="row">handdrawn.art.css</th><td>The drawings</td><td data-number>282 KB</td></tr>
-                  <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>62 KB</td></tr>
-                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>14 KB</td></tr>
+                  <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>66 KB</td></tr>
+                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>35 KB</td></tr>
                 </tbody>
               </table>
             </div>
@@ -602,6 +603,32 @@
                 <p class="hd-p">Press <kbd class="hd-kbd">Ctrl</kbd> <kbd class="hd-kbd">K</kbd> to search, or <a class="hd-link" href="#holding">read the notes</a>.</p>
                 <div class="hd-row"><span class="hd-avatar" role="img" aria-label="DJ">dj</span><span class="hd-hand">The whole team</span></div>
               </div>
+            </div>
+          </section>
+
+          <!-- ---------- dates ---------- -->
+          <section id="dates" aria-labelledby="dates-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="dates-h">Dates</h2>
+            <p class="hd-p">Pick a day and it gets circled. Today is underlined. Arrow keys move by day and week, Page Up and Page Down by month.</p>
+            <div class="bk-demo hd-row" data-src style="gap: 40px; align-items: start">
+              <div class="hd-cal" data-hd-calendar></div>
+            </div>
+            <p class="hd-lead" id="picked" aria-live="polite" style="margin-block-start: 22px">No day picked yet.</p>
+            <h3 class="hd-h3">In a field</h3>
+            <p class="hd-p">The browser’s own date field, with this calendar in place of its own. You can still type. Two of them make a first and last day. The ends come from <code class="hd-code">min</code> and <code class="hd-code">max</code>, and <code class="hd-code">data-hd-off</code> takes days out: a weekday, or a date.</p>
+            <div class="bk-demo bk-two" data-src>
+              <div class="hd-field">
+                <label class="hd-label" for="d-launch">Launch day</label>
+                <span class="hd-input" data-hd-date data-hd-off="sat sun 2027-01-26"><input id="d-launch" name="launch" type="date" min="2027-01-04" max="2027-03-31" /></span>
+                <p class="hd-hint">A weekday, from 4 January to the end of March.</p>
+                <p class="hd-error">Pick a weekday from 4 January to 31 March</p>
+              </div>
+              <fieldset class="hd-field" style="margin: 0; padding: 0; border: 0">
+                <legend class="hd-label" style="padding: 0 0 0.5rem">Away</legend>
+                <span class="hd-input" data-hd-date><input name="from" type="date" value="2027-02-08" aria-label="From" /><span>to</span><input name="to" type="date" value="2027-02-19" aria-label="To" /></span>
+                <p class="hd-error">Check the two dates are the right way round</p>
+              </fieldset>
             </div>
           </section>
 
@@ -690,6 +717,7 @@
         all(".hd-chip > button").forEach(function (b) { b.addEventListener("click", function () { b.parentNode.remove(); }); });
         $("f-mail").addEventListener("input", function () { this.setAttribute("aria-invalid", String(!/^\S+@\S+\.\S+$/.test(this.value))); });
         $("toast-undo").addEventListener("click", function () { Handdrawn.toast("Idea moved to the drawer", { icon: "folder", action: "Undo", onAction: function () { Handdrawn.toast("Moved back"); } }); });
+        document.querySelector(".bk-main [data-hd-calendar]").addEventListener("hd:pick", function (e) { $("picked").textContent = "You circled " + new Date(e.detail.date + "T12:00").toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" }) + "."; });
 
         // the side list circles the section you're reading
         var links = all("#toc a"), io = new IntersectionObserver(function (es) {

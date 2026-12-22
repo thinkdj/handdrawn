@@ -978,6 +978,40 @@ ol.hd-list > li::marker { font-family: var(--hd-hand); font-size: var(--hd-size-
 .hd-avatar::before { content: ""; z-index: 1; inset: -5px; mask: var(--hd-ring-3) center / 100% 100% no-repeat; }
 .hd-avatar > img { inline-size: 100%; block-size: 100%; border-radius: 50%; object-fit: cover; }
 
+/* ---------- 12. a calendar, and the field that opens one. handdrawn.js fills in the days ---------- */
+.hd-cal { inline-size: min(21rem, 100%); }
+.hd-cal header { display: flex; align-items: center; justify-content: space-between; margin-block-end: 0.7rem; font: var(--hd-hand-weight) var(--hd-size-3)/1.2 var(--hd-hand); }
+.hd-cal table { inline-size: 100%; border-collapse: collapse; table-layout: fixed; }
+.hd-cal th { padding-block: 0.2rem; color: var(--hd-soft); font: var(--hd-hand-weight) 0.95rem/1.4 var(--hd-hand); text-align: center; }
+.hd-cal td { padding: 0; text-align: center; }
+.hd-cal td button { position: relative; inline-size: 100%; block-size: 42px; padding: 0; border: 0; background: none; color: var(--hd-ink); font: var(--hd-hand-weight) var(--hd-size-hand)/1 var(--hd-hand); font-variant-numeric: tabular-nums; cursor: pointer; }
+.hd-cal td button::after { inset: -1px calc(50% - 25px); --_art: var(--hd-ring-2); }
+.hd-cal td [aria-pressed="true"]::after { --hd-draw: 114%; }
+.hd-cal td [aria-current="date"]::before { content: ""; inset: auto calc(50% - 14px) 3px; block-size: 8px; mask: var(--hd-under-1) center / 100% 100% no-repeat; }
+.hd-cal td button:hover { text-decoration: underline 2px; text-underline-offset: 0.25em; }
+.hd-cal td button:focus-visible { outline-offset: -4px; border-radius: 10px; }
+
+/* days you can't have. Past the ends they're faint, and one that's taken has a line through it */
+.hd-cal td [aria-disabled="true"], .hd-cal td [aria-disabled="true"]:hover { color: var(--hd-faint); text-decoration: none; cursor: not-allowed; }
+.hd-cal td [data-off="taken"], .hd-cal td [data-off="taken"]:hover { text-decoration: line-through 2px; }
+.hd-cal .hd-ring[aria-disabled="true"] { cursor: not-allowed; }
+/* from one day to another: the ends are circled and the days between are shaded, lightly while you're still choosing */
+.hd-cal td { position: relative; }
+.hd-cal td[data-in]::before { content: ""; inset: 6px 0; opacity: 0.75; mask: var(--hd-press-1) 0 0 / 128px; }
+.hd-cal td[data-in="maybe"]::before { opacity: 0.4; }
+.hd-cal td[data-in][data-edge="from"]::before { inset-inline-start: 50%; }
+.hd-cal td[data-in][data-edge="to"]::before { inset-inline-end: 50%; }
+.hd-cal td [aria-pressed="true"] { z-index: 1; }
+.hd-cal > .hd-hint { margin-block-start: var(--hd-space-3); }
+
+/* one date input or two. The browser's own calendar button goes when ours is there */
+.hd-input[data-hd-date] { flex-wrap: wrap; row-gap: 0; }
+.hd-input[data-hd-date] > input { flex: 1 1 7.6rem; font-variant-numeric: tabular-nums; }
+.hd-input[data-hd-date] > input:has(~ input) { flex: 0 1 auto; inline-size: auto; }
+.hd-input[data-hd-date="on"] > input::-webkit-calendar-picker-indicator { display: none; }
+/* Firefox has no way to hide its button, so it is cropped off the end */
+@supports (-moz-appearance: none) { .hd-input[data-hd-date="on"] > input { margin-inline-end: -28px; clip-path: inset(0 28px 0 0); } }
+
 /* ---------- 16. turning the sheet over: the other side spills out of the button like ink ---------- */
 /* <button class="hd-ring" data-hd-turn><i class="hd-sky"></i></button>. The moon by day and the sun by night, since that's what you'd get.
  * One sets as the other rises. Point at it and the sun's rays turn, or the moon rocks and its stars twinkle */
