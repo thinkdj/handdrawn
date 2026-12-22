@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Handdrawn: a design system made with one pencil</title>
+    <meta name="description" content="A design system made with one pencil, navy at one end and red at the other. Plain CSS over native HTML." />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="assets.sample/thinkdj-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=EB+Garamond:wght@400;500;600;800&family=Nunito+Sans:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="handdrawn.art.css" />
+    <link rel="stylesheet" href="handdrawn.css" />
+    <script>
+      // before paint: the side of the sheet picked last time
+      try {
+        document.documentElement.dataset.hdPaper = localStorage.getItem("handdrawn.paper") === "night" ? "night" : "day";
+      } catch (e) {}
+      document.documentElement.classList.add("hd-js"); // now, not when handdrawn.js loads, or a mark shows, vanishes and is drawn again
+    </script>
+    <script src="handdrawn.js" defer></script>
+    <style>
+      /* only this page's layout. Everything drawn comes from handdrawn.css */
+      html { scroll-behavior: smooth; scroll-padding-top: 32px; }
+      .bk { max-inline-size: 1180px; margin-inline: auto; padding-inline: 28px; }
+      .bk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px 28px; padding-block: 26px 0; }
+      .bk-hero { padding-block: clamp(20px, 4vw, 48px) 72px; }
+      .bk-hero h1 { margin: 0 0 0 -0.02em; font-size: min(12.9rem, (100vw - 72px) / 5.45); /* as wide as the page: the word is 5.3em */ }
+      .bk-hero-end { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 36px 72px; align-items: end; margin-block-start: 28px; }
+      .bk-press output { color: var(--hd-ink); }
+      .bk-body { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 72px; }
+      .bk-side { position: sticky; inset-block-start: 28px; align-self: start; }
+      .bk-side .hd-nav { flex-direction: column; align-items: flex-start; gap: 0; }
+      .bk-side .hd-nav a { min-block-size: 36px; }
+      .bk-main > section { padding-block: 0 88px; }
+      .bk-main > section > .hd-line { margin-block-end: 44px; }
+      .bk-main h2 { margin-block-end: 14px; }
+      .bk-main h3 { margin-block: 52px 10px; }
+      .bk-rule { display: flex; align-items: center; gap: 16px; }
+      .bk-rule .hd-step { flex: none; font: var(--hd-hand-weight) 1.5rem/1 var(--hd-hand); }
+      .bk-from { margin: 8px 0 0; color: var(--hd-soft); font-size: var(--hd-size-0); }
+      .bk-from small { font-size: inherit; }
+      .bk-demo { margin-block-start: 26px; }
+      .bk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 40px 48px; align-items: start; }
+      .bk-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 40px; align-items: start; }
+      .bk-swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+      .bk-swatches > div { display: grid; gap: 12px; }
+      .bk-swatches .hd-box { block-size: 118px; }
+      .bk-swatches .hd-press { block-size: 100%; }
+      .bk-side-by-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+      .bk-sheet { display: grid; gap: 24px; align-content: start; padding: 40px 32px; }
+      .bk-ink { display: flex; align-items: center; gap: 12px; }
+      .bk-ink i { inline-size: 34px; block-size: 34px; border-radius: 12px 9px 13px 8px; background: var(--c); }
+      .bk-ink code { margin-inline-start: auto; }
+      .bk-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 6px; margin: 0; padding: 0; list-style: none; }
+      .bk-icons button { display: grid; justify-items: center; gap: 6px; inline-size: 100%; padding: 12px 2px 8px; border: 0; background: none; color: inherit; font: 400 0.84rem/1.2 var(--hd-text); cursor: pointer; }
+      .bk-icons .hd-icon { font-size: 1.55rem; }
+      .bk-icons button:hover { text-decoration: underline 2px; text-underline-offset: 0.25em; }
+      .bk-steps { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 12px 22px; align-items: center; }
+      .bk-steps i { block-size: 18px; border-radius: 3px 5px 3px 6px; background: var(--hd-ink); }
+      .bk-src { margin-block-start: 26px; }
+      .bk-src > summary { justify-content: flex-start; gap: 0.5rem; padding-block: 0.4rem; font-size: 1rem; }
+      .bk-src > summary > :last-child { margin-inline-start: auto; }
+      .bk-src pre { max-block-size: 24rem; }
+      .bk-foot { padding-block: 0 72px; }
+      @media (max-width: 960px) {
+        .bk-body { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+        .bk-side { position: static; }
+        .bk-side .hd-nav { flex-flow: row wrap; gap: 4px 10px; }
+        .bk-hero-end { grid-template-columns: minmax(0, 1fr); }
+        .bk-swatches { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+      }
+    </style>
+  </head>
+  <body class="hd">
+    <header class="bk bk-top">
+      <button class="hd-ring" type="button" data-hd-turn aria-label="Night side"><i class="hd-sky"></i></button>
+    </header>
+
+    <main>
+      <section class="bk bk-hero" aria-label="Introduction">
+        <h1 class="hd-word" id="word" data-text="Handdrawn" data-press="2">Handdrawn</h1>
+        <div class="bk-hero-end">
+          <div class="bk-press">
+            <div class="hd-meta"><label for="press">How hard are you pressing?</label><output for="press" id="press-name">medium</output></div>
+            <span class="hd-slider" style="--v: 0.5"><input id="press" type="range" min="0" max="4" value="2" aria-valuetext="medium" autocomplete="off" /></span>
+          </div>
+          <div class="hd-stack"><i class="hd-pen" data-line></i><p class="hd-lead">A design system made with one pencil, navy at one end and red at the other. It’s plain CSS over the HTML you already write, so a button is a <code class="hd-code">&lt;button&gt;</code>.</p></div>
+        </div>
+      </section>
+
+      <div class="bk bk-body">
+        <nav class="bk-side" aria-label="On this page">
+          <ul class="hd-nav" id="toc">
+            <li><a href="#rules">Three rules</a></li>
+            <li><a href="#paper">Paper and ink</a></li>
+            <li><a href="#lettering">Lettering</a></li>
+            <li><a href="#marks">Marks</a></li>
+            <li><a href="#icons">Icons</a></li>
+            <li><a href="#buttons">Buttons</a></li>
+            <li><a href="#fields">Fields</a></li>
+            <li><a href="#choices">Choices</a></li>
+            <li><a href="#around">Getting around</a></li>
+            <li><a href="#open">Things that open</a></li>
+            <li><a href="#telling">Telling</a></li>
+            <li><a href="#holding">Holding</a></li>
+            <li><a href="#use">Use it</a></li>
+          </ul>
+        </nav>
+
+        <div class="bk-main">
+          <!-- ---------- rules ---------- -->
+          <section id="rules" aria-labelledby="rules-h">
+            <h2 class="hd-h2" id="rules-h">Three rules</h2>
+            <p class="hd-p">Navy does nearly all the drawing, so colour can’t tell you what’s on or what can be pressed. These three do it instead.</p>
+
+            <h3 class="hd-h3 bk-rule"><span class="hd-step">1</span>Pressure says how much</h3>
+            <p class="hd-p">The harder the pencil is pressed, the more something is on, chosen or finished.</p>
+            <div class="bk-demo bk-swatches">
+              <div><div class="hd-box"><div class="hd-press" data-press="0"></div></div><span class="hd-hand">0, outline</span></div>
+              <div><div class="hd-box"><div class="hd-press" data-press="1"></div></div><span class="hd-hand">1, light</span></div>
+              <div><div class="hd-box"><div class="hd-press" data-press="2"></div></div><span class="hd-hand">2, medium</span></div>
+              <div><div class="hd-box"><div class="hd-press" data-press="3"></div></div><span class="hd-hand">3, crossed</span></div>
+              <div><div class="hd-box"><div class="hd-press" data-press="4"></div></div><span class="hd-hand">4, filled</span></div>
+            </div>
+
+            <h3 class="hd-h3 bk-rule"><span class="hd-step">2</span>Shape says what it’s for</h3>
+            <div class="bk-demo bk-three">
+              <div class="hd-stack"><button class="hd-btn" type="button">Press me</button><p class="hd-p"><b>Loops</b> are pressed. One closed line, and it redraws itself while you point at it.</p></div>
+              <div class="hd-stack" data-wide><span class="hd-input"><input type="text" aria-label="Write in me" placeholder="Write in me" /></span><p class="hd-p"><b>Trays</b> are written in. The base line is firm and the sides are faint until you start.</p></div>
+              <div class="hd-stack" data-wide><div class="hd-box" style="padding: 11px 18px"><span class="hd-hand">I hold things</span></div><p class="hd-p"><b>Boxes</b> hold. Four lines that run past the corner, the way a draughtsman leaves them.</p></div>
+            </div>
+
+            <h3 class="hd-h3 bk-rule"><span class="hd-step">3</span>Marks say where things stand</h3>
+            <div class="bk-demo bk-three">
+              <p class="hd-p"><span class="hd-circled hd-hand" data-hd-draw>Circled</span><br /><br />You are here: the open tab, this page, the day you picked.</p>
+              <p class="hd-p"><span class="hd-strike hd-hand" data-hd-draw>Struck out</span><br /><br />Finished. Still readable, so you can see what got done.</p>
+              <p class="hd-p"><span class="hd-under hd-hand hd-red" data-tone="red" data-hd-draw>The red end</span><br /><br />What matters most. Turn the pencil round for the few words and marks that carry the page. In a form, red always means fix this.</p>
+            </div>
+          </section>
+
+          <!-- ---------- paper ---------- -->
+          <section id="paper" aria-labelledby="paper-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="paper-h">Paper and ink</h2>
+            <p class="hd-p">Navy on white, or turn the sheet over for white on navy. Put <code class="hd-code">data-hd-paper</code> on the page, or on one card to flip only that.</p>
+            <div class="bk-demo bk-side-by-side">
+              <div class="bk-sheet" data-hd-paper="day">
+                <h3 class="hd-h3" style="margin: 0">Day</h3>
+                <div class="hd-stack" data-wide style="gap: 10px">
+                  <div class="bk-ink"><i style="--c: var(--hd-ink)"></i>Ink<code class="hd-code">#011b55</code></div>
+                  <div class="bk-ink"><i style="--c: var(--hd-soft)"></i>Soft<code class="hd-code">#48597f</code></div>
+                  <div class="bk-ink"><i style="--c: var(--hd-faint)"></i>Faint<code class="hd-code">#8593b3</code></div>
+                  <div class="bk-ink"><i style="--c: var(--hd-red)"></i>Red end<code class="hd-code">#c60000</code></div>
+                </div>
+                <div class="hd-row"><button class="hd-btn" data-kind="filled" type="button">Save</button><button class="hd-btn" type="button">Cancel</button></div>
+              </div>
+              <div class="bk-sheet" data-hd-paper="night">
+                <h3 class="hd-h3" style="margin: 0">Night</h3>
+                <div class="hd-stack" data-wide style="gap: 10px">
+                  <div class="bk-ink"><i style="--c: var(--hd-ink)"></i>Ink<code class="hd-code">#f2f5ff</code></div>
+                  <div class="bk-ink"><i style="--c: var(--hd-soft)"></i>Soft<code class="hd-code">#b9c5e8</code></div>
+                  <div class="bk-ink"><i style="--c: var(--hd-faint)"></i>Faint<code class="hd-code">#7388bd</code></div>
+                  <div class="bk-ink"><i style="--c: var(--hd-red)"></i>Red end<code class="hd-code">#ff665e</code></div>
+                </div>
+                <div class="hd-row"><button class="hd-btn" data-kind="filled" type="button">Save</button><button class="hd-btn" type="button">Cancel</button></div>
+              </div>
+            </div>
+            <h3 class="hd-h3" id="colours">The colour map</h3>
+            <p class="hd-p">Navy first. When colour helps, it comes from this set, so the same thing is the same colour everywhere. Put the tone on anything drawn: <code class="hd-code">data-tone="green"</code>, or <code class="hd-code">data-tone="1"</code> in a chart.</p>
+            <div class="bk-demo bk-two">
+              <div class="hd-scroll"><table class="hd-table">
+                <caption>What things mean</caption>
+                <thead><tr><th scope="col">Tone</th><th scope="col">Means</th><th scope="col">Such as</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="green">green</span></th><td>Going well</td><td>live, done, paid, up</td></tr>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="blue">blue</span></th><td>Good to know</td><td>beta, new, a tip</td></tr>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="amber">amber</span></th><td>Not finished</td><td>building, waiting, due soon</td></tr>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="red">red</span></th><td>Not yet, or gone wrong</td><td>soon, late, failed, down</td></tr>
+                  <tr><th scope="row"><span class="hd-status" data-press="4">none</span></th><td>Everything else</td><td>draft, off, no change</td></tr>
+                </tbody>
+              </table></div>
+              <div class="hd-scroll"><table class="hd-table">
+                <caption>Chart series, in this order</caption>
+                <thead><tr><th scope="col">Tone</th><th scope="col">Day</th><th scope="col">Night</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="1">1, blue</span></th><td><code class="hd-code">#1f66d6</code></td><td><code class="hd-code">#4a90ff</code></td></tr>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="2">2, orange</span></th><td><code class="hd-code">#d4560b</code></td><td><code class="hd-code">#e5702c</code></td></tr>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="3">3, teal</span></th><td><code class="hd-code">#0a8f78</code></td><td><code class="hd-code">#14b08e</code></td></tr>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="4">4, violet</span></th><td><code class="hd-code">#7b4bd4</code></td><td><code class="hd-code">#9a75f2</code></td></tr>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="5">5, gold</span></th><td><code class="hd-code">#b57f00</code></td><td><code class="hd-code">#c98f10</code></td></tr>
+                  <tr><th scope="row"><span class="hd-status" data-press="4" data-tone="6">6, pink</span></th><td><code class="hd-code">#c42a80</code></td><td><code class="hd-code">#de4f92</code></td></tr>
+                </tbody>
+              </table></div>
+            </div>
+            <p class="hd-p">Take the chart colours in order and don’t skip: that’s what keeps neighbours apart for colour-blind readers. After six, group the rest as “Other” in navy. And don’t mix the two lists in one chart, or a blue line looks like it means “beta”.</p>
+            <h3 class="hd-h3" id="spacing">Spacing</h3>
+            <p class="hd-p">Eight steps, for every gap. Use 2 to 4 inside a part, 5 and 6 between parts, 7 and 8 between sections. A row or a stack takes one by number: <code class="hd-code">data-gap="6"</code>.</p>
+            <div class="bk-demo bk-steps" id="steps"></div>
+          </section>
+
+          <!-- ---------- lettering ---------- -->
+          <section id="lettering" aria-labelledby="lettering-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="lettering-h">Lettering</h2>
+            <p class="hd-p">Three voices. EB Garamond speaks up in headings, Nunito Sans does the reading, and Patrick Hand is for what’s pencilled in: buttons, labels and notes. Code is set in JetBrains Mono.</p>
+            <div class="bk-demo hd-stack" data-wide style="gap: 26px">
+              <div class="hd-h1">Put your heart into every pixel</div>
+              <div class="hd-h2">Drawn by hand, shipped to the Edge</div>
+              <div class="hd-h3">Same guy, with a 10x tool</div>
+              <div class="hd-h4">The ones that collect emails get built</div>
+              <p class="hd-lead">Lead text opens a page. It’s a little larger, for one or two sentences.</p>
+              <p class="hd-p">Running text stays plain, because handwriting is fun on a button and tiring in a paragraph. Lines stop at about 66 characters.</p>
+              <p class="hd-p hd-soft">Soft text is for hints and captions.</p>
+              <span class="hd-hand">The hand is for a few words at a time.</span>
+            </div>
+          </section>
+
+          <!-- ---------- marks ---------- -->
+          <section id="marks" aria-labelledby="marks-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="marks-h">Marks</h2>
+            <p class="hd-p">What you’d do to a printed page with a pencil in your hand. Add <code class="hd-code">data-tone="red"</code> to draw any of them with the red end.</p>
+            <div class="bk-demo" data-src>
+              <p class="hd-lead">
+                Launch on <span class="hd-circled" data-tone="red" data-hd-draw>Tuesday</span>,
+                not <span class="hd-strike" data-hd-draw>Friday</span>.
+                Test the <span class="hd-under" data-hd-draw>Buy button</span>
+                <span class="hd-under" data-twice data-hd-draw>twice</span>,
+                keep the <span class="hd-shade" data-hd-draw>short name</span>
+                and lose the <span class="hd-scratch" data-hd-draw>carousel</span>.
+                <a class="hd-link" data-wavy data-tone="red" href="#marks">A wavy line can follow a link onto the next row</a>.
+              </p>
+            </div>
+            <div class="bk-demo hd-row" data-src style="gap: 40px">
+              <i class="hd-arrow"></i>
+              <i class="hd-arrow" data-long></i>
+              <span class="hd-stamp">Shipped</span>
+              <span class="hd-stamp" data-tone="red">Not yet</span>
+              <span class="hd-bubble">hi.</span>
+              <i class="hd-clip"></i>
+              <i class="hd-pen"></i>
+            </div>
+            <div class="bk-demo hd-stack" data-wide data-src style="gap: 26px">
+              <hr class="hd-line" />
+              <hr class="hd-line" data-wavy />
+              <hr class="hd-line" data-dashed />
+            </div>
+          </section>
+
+          <!-- ---------- icons ---------- -->
+          <section id="icons" aria-labelledby="icons-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="icons-h">Icons</h2>
+            <p class="hd-p">Sixty-four, drawn by the same pencil. They take the colour and size of the text beside them. Press one to copy its HTML.</p>
+            <ul class="bk-demo bk-icons" id="icon-list"></ul>
+          </section>
+
+          <!-- ---------- buttons ---------- -->
+          <section id="buttons" aria-labelledby="buttons-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="buttons-h">Buttons</h2>
+            <p class="hd-p">One filled button to a view, for the thing most people came to do. Point at any of them and the outline redraws itself, like the pencil mascot does.</p>
+            <div class="bk-demo hd-row" data-src>
+              <button class="hd-btn" data-kind="filled" type="button">Publish</button>
+              <button class="hd-btn" type="button">Preview</button>
+              <button class="hd-btn" data-kind="plain" type="button">Skip</button>
+              <button class="hd-btn" data-tone="red" type="button"><i class="hd-icon" data-icon="trash"></i>Delete</button>
+            </div>
+            <h3 class="hd-h3">Sizes and states</h3>
+            <div class="bk-demo hd-row" data-src>
+              <button class="hd-btn" data-size="small" type="button">Small</button>
+              <button class="hd-btn" type="button">Regular</button>
+              <button class="hd-btn" data-size="large" data-kind="filled" type="button">Large<i class="hd-icon" data-icon="arrow-right"></i></button>
+            </div>
+            <div class="bk-demo hd-row" data-src>
+              <button class="hd-btn" type="button" aria-pressed="true" data-toggle><i class="hd-icon" data-icon="star"></i>Starred</button>
+              <button class="hd-btn" type="button" aria-busy="true"><i class="hd-icon" data-icon="spin"></i>Saving</button>
+              <button class="hd-btn" type="button" disabled>Rubbed out</button>
+              <button class="hd-btn" data-kind="filled" type="button" disabled>Rubbed out</button>
+            </div>
+            <h3 class="hd-h3">Round ones</h3>
+            <p class="hd-p">For one icon. Give each an <code class="hd-code">aria-label</code>.</p>
+            <div class="bk-demo hd-row" data-src>
+              <button class="hd-ring" data-size="small" type="button" aria-label="Add"><i class="hd-icon" data-icon="plus"></i></button>
+              <button class="hd-ring" type="button" aria-label="Search"><i class="hd-icon" data-icon="search"></i></button>
+              <button class="hd-ring" type="button" aria-label="Like" aria-pressed="true" data-toggle><i class="hd-icon" data-icon="heart"></i></button>
+              <button class="hd-ring" data-kind="filled" data-size="large" type="button" aria-label="Play"><i class="hd-icon" data-icon="play"></i></button>
+              <button class="hd-ring" data-kind="plain" type="button" aria-label="More"><i class="hd-icon" data-icon="more"></i></button>
+              <button class="hd-ring" type="button" aria-label="Send" disabled><i class="hd-icon" data-icon="send"></i></button>
+            </div>
+          </section>
+
+          <!-- ---------- fields ---------- -->
+          <section id="fields" aria-labelledby="fields-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="fields-h">Fields</h2>
+            <p class="hd-p">Click into one: the sides firm up and the base line gets a second stroke. Mistakes are marked with the red end, and a note that says how to fix them.</p>
+            <form class="bk-demo" data-src onsubmit="return false">
+              <div class="bk-two">
+                <div class="hd-field">
+                  <label class="hd-label" for="f-name">Product name</label>
+                  <span class="hd-input"><input id="f-name" type="text" autocomplete="off" /></span>
+                  <p class="hd-hint">Short enough to say out loud.</p>
+                </div>
+                <div class="hd-field">
+                  <label class="hd-label" for="f-mail">Your email</label>
+                  <span class="hd-input"><i class="hd-icon" data-icon="mail"></i><input id="f-mail" type="email" value="priya@example" aria-invalid="true" aria-describedby="f-mail-e" autocomplete="off" /></span>
+                  <p class="hd-error" id="f-mail-e">Add the ending, like priya@example.com</p>
+                </div>
+                <div class="hd-field">
+                  <label class="hd-label" for="f-stage">Stage</label>
+                  <span class="hd-input"><select id="f-stage"><option>An idea</option><option>Building</option><option>Beta</option><option>Live</option></select><i class="hd-icon" data-icon="down"></i></span>
+                </div>
+                <div class="hd-field">
+                  <label class="hd-label" for="f-find">Find a tool</label>
+                  <span class="hd-input"><i class="hd-icon" data-icon="search"></i><input id="f-find" type="search" placeholder="Try “email”" /><button class="hd-btn" data-size="small" type="button">Find</button></span>
+                </div>
+                <div class="hd-field">
+                  <label class="hd-label" for="f-note">What does it do?</label>
+                  <span class="hd-input"><textarea id="f-note" rows="3">It reads your food-delivery receipts and shows what you really spend.</textarea></span>
+                </div>
+                <div class="hd-field">
+                  <span class="hd-label" id="f-shot">Screenshots</span>
+                  <label class="hd-drop"><input type="file" accept="image/*" multiple aria-labelledby="f-shot" /><i class="hd-icon" data-icon="image"></i><span class="hd-hand">Drop them here, or choose files</span></label>
+                </div>
+                <div class="hd-field">
+                  <label class="hd-label" for="f-seats">Seats</label>
+                  <span class="hd-input hd-number"><button class="hd-ring" data-size="small" type="button" data-hd-step="down" aria-label="One fewer"><i class="hd-icon" data-icon="minus"></i></button><input id="f-seats" type="number" min="1" max="50" value="3" /><button class="hd-ring" data-size="small" type="button" data-hd-step="up" aria-label="One more"><i class="hd-icon" data-icon="plus"></i></button></span>
+                </div>
+                <div class="hd-field">
+                  <label class="hd-label" for="f-off">Address</label>
+                  <span class="hd-input"><input id="f-off" type="text" value="Not in use" disabled /></span>
+                </div>
+              </div>
+            </form>
+          </section>
+
+          <!-- ---------- choices ---------- -->
+          <section id="choices" aria-labelledby="choices-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="choices-h">Choices</h2>
+            <div class="bk-demo bk-three" data-src>
+              <fieldset class="hd-choices">
+                <legend class="hd-label" style="padding: 0 0 0.8rem">Before launch</legend>
+                <label class="hd-choice"><input class="hd-check" type="checkbox" checked /><span>Pages load</span></label>
+                <label class="hd-choice"><input class="hd-check" type="checkbox" /><span>Share card is there</span></label>
+                <label class="hd-choice"><input class="hd-check" type="checkbox" data-mixed /><span>Checkout<small>Some of it is tested</small></span></label>
+                <label class="hd-choice"><input class="hd-check" type="checkbox" disabled /><span>Fireworks</span></label>
+              </fieldset>
+              <fieldset class="hd-choices">
+                <legend class="hd-label" style="padding: 0 0 0.8rem">Bill me</legend>
+                <label class="hd-choice"><input class="hd-radio" type="radio" name="bill" checked /><span>Monthly</span></label>
+                <label class="hd-choice"><input class="hd-radio" type="radio" name="bill" /><span>Yearly<small>Two months free</small></span></label>
+                <label class="hd-choice"><input class="hd-radio" type="radio" name="bill" /><span>Once</span></label>
+              </fieldset>
+              <fieldset class="hd-choices">
+                <legend class="hd-label" style="padding: 0 0 0.8rem">Tell me when</legend>
+                <label class="hd-choice"><input class="hd-switch" type="checkbox" role="switch" checked /><span>Someone signs up</span></label>
+                <label class="hd-choice"><input class="hd-switch" type="checkbox" role="switch" /><span>Someone leaves</span></label>
+                <label class="hd-choice"><input class="hd-switch" type="checkbox" role="switch" disabled /><span>It rains</span></label>
+              </fieldset>
+            </div>
+            <h3 class="hd-h3">One of a few</h3>
+            <div class="bk-demo" data-src>
+              <div class="hd-seg" role="radiogroup" aria-label="Show">
+                <label><input type="radio" name="show" checked /><span>Everything</span></label>
+                <label><input type="radio" name="show" /><span>Live</span></label>
+                <label><input type="radio" name="show" /><span>Building</span></label>
+              </div>
+            </div>
+            <h3 class="hd-h3">Somewhere between</h3>
+            <div class="bk-demo bk-two" data-src>
+              <div class="hd-field">
+                <label class="hd-label" for="s-line">Line weight</label>
+                <span class="hd-slider" style="--v: 0.35"><input id="s-line" type="range" value="35" /></span>
+              </div>
+              <div class="hd-field">
+                <label class="hd-label" for="s-off">Not today</label>
+                <span class="hd-slider" style="--v: 0.6"><input id="s-off" type="range" value="60" disabled /></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- around ---------- -->
+          <section id="around" aria-labelledby="around-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="around-h">Getting around</h2>
+            <p class="hd-p">You’re wherever the circle is.</p>
+            <h3 class="hd-h3">Tabs</h3>
+            <div class="bk-demo" data-src>
+              <div data-hd-tabs>
+                <div class="hd-tablist" role="tablist" aria-label="Uppcoming">
+                  <button class="hd-tab" role="tab" id="t1" aria-controls="p1" aria-selected="true" type="button">Brief</button>
+                  <button class="hd-tab" role="tab" id="t2" aria-controls="p2" type="button">Sketches</button>
+                  <button class="hd-tab" role="tab" id="t3" aria-controls="p3" type="button">Rules</button>
+                </div>
+                <div class="hd-panel" role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0"><p class="hd-p">What it is, who it’s for, and the rules it has to follow. Written fast and left rough.</p></div>
+                <div class="hd-panel" role="tabpanel" id="p2" aria-labelledby="t2" tabindex="0" hidden><p class="hd-p">An up arrow, a film reel and a camera, before settling on a torn cinema ticket.</p></div>
+                <div class="hd-panel" role="tabpanel" id="p3" aria-labelledby="t3" tabindex="0" hidden><p class="hd-p">The colours, the type, the words, and what the product will never have. One page.</p></div>
+              </div>
+            </div>
+            <h3 class="hd-h3">Where you are in a site</h3>
+            <div class="bk-demo hd-stack" data-src style="gap: 30px">
+              <nav aria-label="Breadcrumb"><ol class="hd-crumbs"><li><a class="hd-link" href="#around">Projects</a></li><li><a class="hd-link" href="#around">Tools</a></li><li aria-current="page">Tallybird</li></ol></nav>
+              <nav aria-label="Pages of results"><ul class="hd-pages"><li><a href="#around" aria-label="Previous"><i class="hd-icon" data-icon="left"></i></a></li><li><a href="#around">1</a></li><li><a href="#around" aria-current="page">2</a></li><li><a href="#around">3</a></li><li><a href="#around" aria-label="Next"><i class="hd-icon" data-icon="right"></i></a></li></ul></nav>
+            </div>
+            <h3 class="hd-h3">Steps</h3>
+            <div class="bk-demo" data-src>
+              <ol class="hd-steps">
+                <li data-state="done"><span class="hd-step"><i class="hd-icon" data-icon="check"></i></span>Write it down</li>
+                <li data-state="done"><span class="hd-step"><i class="hd-icon" data-icon="check"></i></span>Give it a face</li>
+                <li data-state="now" aria-current="step"><span class="hd-step">3</span>Try it more than one way</li>
+                <li data-state="next"><span class="hd-step">4</span>Write the rules</li>
+              </ol>
+            </div>
+            <h3 class="hd-h3">What happened, and when</h3>
+            <p class="hd-p">Filled in has happened, a ring with a dot is now, and dashes lead to what’s next.</p>
+            <div class="bk-demo" data-src>
+              <ol class="hd-timeline">
+                <li><time datetime="2012">2012</time><div><h4 class="hd-h4">A big red speech bubble</h4><p class="hd-p">Uppcoming’s first front page.</p></div></li>
+                <li><time datetime="2017">2017</time><div><h4 class="hd-h4">Two tickets on a couch</h4><p class="hd-p">Sharing popcorn. A new front page, and a note to myself.</p></div></li>
+                <li data-state="now" aria-current="step"><time datetime="2026">2026</time><div><h4 class="hd-h4">A dark room, lit by the film</h4><p class="hd-p">Built from the ground up.</p></div></li>
+                <li data-state="next"><span>Next</span><div><h4 class="hd-h4">Opening night</h4><p class="hd-p">When it’s ready.</p></div></li>
+              </ol>
+            </div>
+            <h3 class="hd-h3">Folds</h3>
+            <div class="bk-demo" data-src>
+              <details class="hd-fold" name="faq" open><summary>Does it need React?<i class="hd-icon" data-icon="down"></i></summary><p class="hd-p">No. It’s a stylesheet, a file of drawings and a small script.</p></details>
+              <details class="hd-fold" name="faq"><summary>Can I change the ink?<i class="hd-icon" data-icon="down"></i></summary><p class="hd-p">Yes. Set <code class="hd-code">--hd-ink</code> on anything and every line inside it follows.</p></details>
+              <details class="hd-fold" name="faq"><summary>What if the drawings don’t load?<i class="hd-icon" data-icon="down"></i></summary><p class="hd-p">They’re inside the stylesheet, so they arrive with it or not at all.</p></details>
+            </div>
+            <h3 class="hd-h3">The top of a page</h3>
+            <p class="hd-p">A name, a nav, and whatever goes at the end. When it’s too narrow for the nav, the links fold into the menu button and open at the side. It goes by its own width, so both of these are the same HTML. Add <code class="hd-code">data-stick</code> to keep it in view.</p>
+            <div class="bk-demo" data-src>
+              <header class="hd-top">
+                <a class="hd-brand" href="#around"><img src="assets.sample/thinkdj-logo.png" alt="" width="194" height="194" />thinkdj</a>
+                <nav aria-label="Example"><ul class="hd-nav"><li><a href="#around" aria-current="page">Projects</a></li><li><a href="#around">Life</a></li><li><a href="#around">Résumé</a></li><li><a href="#around">About</a></li></ul></nav>
+                <div class="hd-row"><button class="hd-btn" data-size="small" type="button">Say hello</button><button class="hd-ring" type="button" data-hd-burger aria-label="Menu"><i class="hd-icon" data-icon="menu"></i></button></div>
+              </header>
+            </div>
+            <div class="bk-demo hd-box" style="max-inline-size: 370px; padding: 8px 18px 20px">
+              <header class="hd-top">
+                <a class="hd-brand" href="#around"><img src="assets.sample/thinkdj-logo.png" alt="" width="194" height="194" />thinkdj</a>
+                <nav aria-label="Example, narrow"><ul class="hd-nav"><li><a href="#around" aria-current="page">Projects</a></li><li><a href="#around">Life</a></li><li><a href="#around">Résumé</a></li><li><a href="#around">About</a></li></ul></nav>
+                <div class="hd-row"><button class="hd-btn" data-size="small" type="button">Say hello</button><button class="hd-ring" type="button" data-hd-burger aria-label="Menu"><i class="hd-icon" data-icon="menu"></i></button></div>
+              </header>
+            </div>
+            <p class="hd-p" style="margin-block-start: 26px">Put <code class="hd-code">&lt;a class="hd-btn hd-skip" href="#main"&gt;Skip to the page&lt;/a&gt;</code> first in the body. It shows up on the first Tab.</p>
+            <h3 class="hd-h3">The bottom of a page</h3>
+            <div class="bk-demo" data-src>
+              <footer class="hd-foot">
+                <div class="hd-foot-cols">
+                  <div class="hd-stack" data-gap="2"><a class="hd-brand" href="#around"><img src="assets.sample/thinkdj-logo.png" alt="" width="194" height="194" />thinkdj</a><p class="hd-p">Tools for solo founders, made by one.</p></div>
+                  <nav aria-labelledby="ft-1"><h4 id="ft-1">Make</h4><ul><li><a href="#around">Ottabase</a></li><li><a href="#around">apiary</a></li><li><a href="#around">Tuskly</a></li></ul></nav>
+                  <nav aria-labelledby="ft-2"><h4 id="ft-2">Read</h4><ul><li><a href="#around">How I build</a></li><li><a href="#around">Life</a></li><li><a href="#around">Letters</a></li></ul></nav>
+                </div>
+                <div class="hd-foot-end"><span>Drawn by hand, shipped to the Edge.</span><a class="hd-ring" href="#around" aria-label="Back to top"><i class="hd-icon" data-icon="arrow-up"></i></a></div>
+              </footer>
+            </div>
+          </section>
+
+          <!-- ---------- open ---------- -->
+          <section id="open" aria-labelledby="open-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="open-h">Things that open</h2>
+            <p class="hd-p">Anything lying on top of the page has a hatched shadow. A dialog shades over the page behind it.</p>
+            <div class="bk-demo hd-row" data-src>
+              <button class="hd-btn" type="button" popovertarget="m-tool">Options<i class="hd-icon" data-icon="down"></i></button>
+              <div class="hd-menu" id="m-tool" popover role="menu" aria-label="Options">
+                <button class="hd-menu-item" role="menuitem" type="button"><i class="hd-icon" data-icon="pencil"></i>Rename<kbd class="hd-kbd">R</kbd></button>
+                <button class="hd-menu-item" role="menuitem" type="button"><i class="hd-icon" data-icon="copy"></i>Make a copy<kbd class="hd-kbd">D</kbd></button>
+                <button class="hd-menu-item" role="menuitem" type="button"><i class="hd-icon" data-icon="folder"></i>Move</button>
+                <hr class="hd-line" />
+                <button class="hd-menu-item" data-tone="red" role="menuitem" type="button"><i class="hd-icon" data-icon="trash"></i>Delete</button>
+              </div>
+              <button class="hd-btn" type="button" data-hd-open="d-delete">Ask first</button>
+              <button class="hd-btn" type="button" data-hd-open="d-side">Slide in</button>
+              <button class="hd-btn" type="button" id="toast-undo">Show a toast</button>
+              <span class="hd-tip"><button class="hd-ring" type="button" aria-label="Help" aria-describedby="tip-1"><i class="hd-icon" data-icon="help"></i></button><span role="tooltip" id="tip-1">Hover, focus, or Esc to put it away</span></span>
+            </div>
+            <h3 class="hd-h3">Popovers</h3>
+            <p class="hd-p">For anything that isn’t a list of actions. It opens under its button, or above it if there’s no room. On a link, <code class="hd-code">data-hd-peek</code> shows one when you point at it.</p>
+            <p class="bk-from"><small>The picture behind the link is a sample from <a class="hd-link" href="https://think.dj/projects/refreshie/">Refreshie</a>, a thinkdj project.</small></p>
+            <div class="bk-demo hd-row" data-src data-gap="6">
+              <button class="hd-btn" type="button" popovertarget="p-share"><i class="hd-icon" data-icon="link"></i>Share</button>
+              <div class="hd-pop" id="p-share" popover role="dialog" aria-label="Share">
+                <div class="hd-field"><label class="hd-label" for="p-link">Anyone with this link can look</label><span class="hd-input"><input id="p-link" type="text" value="example.com/s/k4p2" readonly /></span></div>
+                <label class="hd-choice"><input class="hd-switch" type="checkbox" role="switch" /><span>Let them leave notes</span></label>
+              </div>
+              <p class="hd-p">Break reminders come from <a class="hd-link" href="https://think.dj/projects/refreshie/" data-hd-peek="p-refreshie">Refreshie</a>.</p>
+              <div class="hd-pop" id="p-refreshie" popover="manual" style="inline-size: 17rem">
+                <img src="assets.sample/refreshie-break-screen.webp" alt="" width="600" height="278" />
+                <strong class="hd-h4">Refreshie</strong>
+                <span>A desktop app that fights screen fatigue.</span>
+              </div>
+            </div>
+            <dialog class="hd-dialog" id="d-delete" aria-labelledby="d-delete-h">
+              <button class="hd-ring" type="button" data-hd-close aria-label="Close"><i class="hd-icon" data-icon="cross"></i></button>
+              <div class="hd-dialog-body">
+                <h2 class="hd-h3" id="d-delete-h">Delete this idea?</h2>
+                <p class="hd-p">The page, the domain notes and 12 emails go with it. You can’t undo this.</p>
+                <div class="hd-dialog-end"><button class="hd-btn" type="button" data-hd-close autofocus>Keep it</button><button class="hd-btn" data-kind="filled" data-tone="red" type="button" data-hd-close data-hd-toast="Deleted">Delete</button></div>
+              </div>
+            </dialog>
+            <dialog class="hd-dialog" id="d-side" data-side="right" aria-labelledby="d-side-h">
+              <button class="hd-ring" type="button" data-hd-close aria-label="Close"><i class="hd-icon" data-icon="cross"></i></button>
+              <div class="hd-dialog-body">
+                <h2 class="hd-h3" id="d-side-h">Filter the list</h2>
+                <fieldset class="hd-choices"><legend class="hd-sr">Status</legend>
+                  <label class="hd-choice"><input class="hd-check" type="checkbox" checked /><span class="hd-status" data-press="4">live</span></label>
+                  <label class="hd-choice"><input class="hd-check" type="checkbox" checked /><span class="hd-status" data-press="3">beta</span></label>
+                  <label class="hd-choice"><input class="hd-check" type="checkbox" /><span class="hd-status" data-press="1">building</span></label>
+                  <label class="hd-choice"><input class="hd-check" type="checkbox" /><span class="hd-status" data-press="0">soon</span></label>
+                </fieldset>
+                <div class="hd-dialog-end"><button class="hd-btn" data-kind="filled" type="button" data-hd-close>Show results</button></div>
+              </div>
+            </dialog>
+          </section>
+
+          <!-- ---------- telling ---------- -->
+          <section id="telling" aria-labelledby="telling-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="telling-h">Telling</h2>
+            <h3 class="hd-h3">Status</h3>
+            <p class="hd-p">A swatch and a word. It gets shaded in as the thing gets further along. Add a tone to draw it in coloured pencil: the shading still says it if you can’t see the colour.</p>
+            <div class="bk-demo hd-stack" data-src style="gap: 20px">
+              <div class="hd-row" style="gap: 14px 30px">
+                <span class="hd-status" data-press="0">soon</span>
+                <span class="hd-status" data-press="1">building</span>
+                <span class="hd-status" data-press="3">beta</span>
+                <span class="hd-status" data-press="4">live</span>
+              </div>
+              <div class="hd-row" style="gap: 14px 30px">
+                <span class="hd-status" data-press="0" data-tone="red">soon</span>
+                <span class="hd-status" data-press="1" data-tone="amber">building</span>
+                <span class="hd-status" data-press="3" data-tone="blue">beta</span>
+                <span class="hd-status" data-press="4" data-tone="green">live</span>
+              </div>
+            </div>
+            <div class="bk-demo hd-row" data-src>
+              <span class="hd-chip">Cloudflare</span>
+              <span class="hd-chip">Open source<button type="button" aria-label="Remove Open source"><i class="hd-icon" data-icon="cross"></i></button></span>
+              <span class="hd-hand">Inbox <span class="hd-count">12</span></span>
+            </div>
+            <h3 class="hd-h3">Notes in the margin</h3>
+            <div class="bk-demo bk-two" data-src>
+              <div class="hd-note"><strong>Worth knowing</strong><span>Drafts are kept for 30 days, then rubbed out.</span></div>
+              <div class="hd-note" data-tone="red" role="alert"><strong>That card was declined</strong><span>Try another one, or ask your bank.</span></div>
+            </div>
+            <h3 class="hd-h3">Waiting</h3>
+            <div class="bk-demo bk-two" data-src>
+              <div class="hd-field">
+                <div class="hd-meta"><span id="up-l">Uploading 5 of 8</span><span>62%</span></div>
+                <span class="hd-progress" role="progressbar" aria-labelledby="up-l" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" style="--v: 0.62"></span>
+              </div>
+              <div role="group" aria-busy="true" aria-label="Loading" style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px">
+                <span class="hd-skeleton" data-kind="picture"></span>
+                <div class="hd-field">
+                  <span class="hd-skeleton" style="inline-size: 60%; block-size: 34px"></span>
+                  <span class="hd-skeleton"></span>
+                  <span class="hd-skeleton"></span>
+                  <span class="hd-skeleton" style="inline-size: 74%"></span>
+                </div>
+              </div>
+            </div>
+            <h3 class="hd-h3">Nothing here yet</h3>
+            <div class="bk-demo" data-src>
+              <div class="hd-empty"><i class="hd-icon" data-icon="sheet"></i><strong class="hd-h4">A blank sheet</strong><p class="hd-p hd-soft">Ideas you add show up here.</p><button class="hd-btn" type="button"><i class="hd-icon" data-icon="plus"></i>Add an idea</button></div>
+            </div>
+          </section>
+
+          <!-- ---------- holding ---------- -->
+          <section id="holding" aria-labelledby="holding-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="holding-h">Holding</h2>
+            <p class="hd-p">Most things don’t need a box. Use one when something could be picked up and moved.</p>
+            <div class="bk-demo bk-three" data-src style="row-gap: 52px">
+              <article class="hd-card"><h3 class="hd-h4" style="margin: 0">On the page</h3><p class="hd-p">Four lines and a lighter second try.</p></article>
+              <article class="hd-card" data-lift data-tilt="left"><i class="hd-tape"></i><h3 class="hd-h4" style="margin: 0">Taped on</h3><p class="hd-p">Add tape and a tilt. One to a page.</p></article>
+              <article class="hd-card" data-hd-paper="night"><h3 class="hd-h4" style="margin: 0">Turned over</h3><p class="hd-p">The night side, for the card that matters most.</p></article>
+            </div>
+            <h3 class="hd-h3">Tables</h3>
+            <div class="bk-demo hd-scroll" data-src>
+              <table class="hd-table">
+                <caption>What’s in the pencil case</caption>
+                <thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col" data-number>Size</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">handdrawn.art.css</th><td>The drawings</td><td data-number>282 KB</td></tr>
+                  <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>62 KB</td></tr>
+                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>14 KB</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h3 class="hd-h3">Words</h3>
+            <div class="bk-demo bk-two" data-src>
+              <blockquote class="hd-quote">Uppcoming is your dearest project. Put your heart into every pixel, just like you did four years back.<footer>dj, a note to self, July 2017</footer></blockquote>
+              <div class="hd-stack">
+                <ul class="hd-list"><li>No cloud sync</li><li>No accounts</li><li>No telemetry</li></ul>
+                <ol class="hd-list"><li>Write it down</li><li>Give it a face</li><li>Try it more than one way</li></ol>
+                <p class="hd-p">Press <kbd class="hd-kbd">Ctrl</kbd> <kbd class="hd-kbd">K</kbd> to search, or <a class="hd-link" href="#holding">read the notes</a>.</p>
+                <div class="hd-row"><span class="hd-avatar" role="img" aria-label="DJ">dj</span><span class="hd-hand">The whole team</span></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- use ---------- -->
+          <section id="use" aria-labelledby="use-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="use-h">Use it</h2>
+            <p class="hd-p">Copy the folder. Put these in the head and <code class="hd-code">class="hd"</code> on the body.</p>
+            <div class="bk-demo hd-card" style="padding: 20px 22px">
+              <pre class="hd-pre" id="install">&lt;link rel="stylesheet" href="handdrawn.art.css" /&gt;
+&lt;link rel="stylesheet" href="handdrawn.css" /&gt;
+&lt;script src="handdrawn.js" defer&gt;&lt;/script&gt;</pre>
+              <div><button class="hd-btn" data-size="small" type="button" data-hd-copy="install"><i class="hd-icon" data-icon="copy"></i>Copy</button></div>
+            </div>
+            <p class="hd-p" style="margin-block-start: 26px">Everything with a <code class="hd-code">data-hd-</code> name is set up when the page loads. For HTML that arrives later, call <code class="hd-code">Handdrawn.start(element)</code> with what it went into. The full list is at the top of <code class="hd-code">handdrawn.js</code>.</p>
+            <div class="bk-two" style="margin-block-start: 52px">
+              <div><h3 class="hd-h4" style="margin: 0 0 14px">Do</h3><ul class="hd-list"><li>Leave a lot of paper showing</li><li>Fill in one button to a view</li><li>Use plain words, and say what happens next</li><li>Turn to the red end for what matters most</li></ul></div>
+              <div><h3 class="hd-h4" style="margin: 0 0 14px">Don’t</h3><ul class="hd-list"><li>Use a colour that isn’t in the map</li><li>Box everything</li><li>Set long text on hatching</li><li>Tilt more than one thing</li></ul></div>
+            </div>
+            <h3 class="hd-h3">Redraw it</h3>
+            <p class="hd-p">Each line is a small simulation of graphite catching on paper grain. Change a drawing in <code class="hd-code">draw.mjs</code> or an icon in <code class="hd-code">icons.mjs</code>, then run <code class="hd-code">node draw.mjs</code>. The same seed always draws the same line.</p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bk bk-foot">
+      <hr class="hd-line" style="margin-block-end: 26px" />
+      <span>No real pencils were used. An experiment by <a class="hd-link" href="https://x.com/thinkdj">@thinkdj</a>.</span>
+    </footer>
+
+    <script>
+      (function () {
+        var $ = function (id) { return document.getElementById(id); }, root = document.documentElement;
+        var all = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+
+        // the HTML under a demo is read from the demo itself, before handdrawn.js touches it, so the two can't disagree
+        all("[data-src]").forEach(function (demo, i) {
+          var lines = demo.innerHTML.replace(/ data-hd-draw=""/g, " data-hd-draw").replace(/ (data-lift|data-wavy|data-dashed|data-long|data-twice|data-number|data-hd-close|data-mixed|checked|disabled|multiple|popover|autofocus|open|hidden|data-hd-tabs|data-hd-calendar|data-hd-pick|data-hd-date|data-hd-check|data-hd-reveal|data-hd-burger|readonly|required|selected)=""/g, " $1").replace(/ data-toggle=""/g, "").split("\n");
+          while (lines.length && !lines[0].trim()) lines.shift();
+          while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+          var pad = Math.min.apply(null, lines.filter(function (l) { return l.trim(); }).map(function (l) { return l.match(/^ */)[0].length; }));
+          var fold = document.createElement("details"), pre = document.createElement("pre");
+          fold.className = "hd-fold bk-src";
+          fold.innerHTML = '<summary><i class="hd-icon" data-icon="code"></i>HTML<i class="hd-icon" data-icon="down"></i></summary>';
+          pre.className = "hd-pre";
+          pre.tabIndex = 0;
+          pre.textContent = lines.map(function (l) { return l.slice(pad); }).join("\n");
+          fold.append(pre);
+          demo.after(fold);
+        });
+
+        // the hero: press harder
+        var NAMES = ["outline", "light", "medium", "crossed", "filled"];
+        $("press").addEventListener("input", function () {
+          $("word").dataset.press = this.value;
+          $("press-name").textContent = NAMES[this.value];
+          this.setAttribute("aria-valuetext", NAMES[this.value]);
+        });
+
+        // spacing
+        for (var n = 1; n < 9; n++) {
+          var bar = document.createElement("i"), size = "var(--hd-space-" + n + ")", code = document.createElement("code"), rem = document.createElement("span");
+          bar.style.inlineSize = size;
+          code.className = "hd-code";
+          code.textContent = "--hd-space-" + n;
+          rem.className = "hd-soft";
+          rem.textContent = parseFloat(getComputedStyle(root).getPropertyValue("--hd-space-" + n)) * 16 + "px";
+          $("steps").append(code, rem, bar);
+        }
+
+        // icons
+        "check cross plus minus search menu more sliders up down left right arrow-right arrow-left arrow-up external link mail send bell home user users calendar clock heart star bookmark tag flag folder file image camera pencil eraser trash copy download upload refresh lock eye eye-off help info warning sun moon rocket bolt bulb chart code globe pin play pause clip cup bee stamp sheet spin".split(" ").forEach(function (name) {
+          var li = document.createElement("li"), html = '<i class="hd-icon" data-icon="' + name + '"></i>';
+          li.innerHTML = '<button type="button">' + html + "<span>" + name + "</span></button>";
+          li.firstChild.addEventListener("click", function () {
+            navigator.clipboard.writeText(html).then(function () { Handdrawn.toast("Copied " + name); }, function () { Handdrawn.toast("Couldn’t copy that", { icon: "warning" }); });
+          });
+          $("icon-list").append(li);
+        });
+
+        // demos that answer
+        all("[data-toggle]").forEach(function (b) { b.addEventListener("click", function () { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); }); });
+        all("a[href='#around'], a[href='#holding']", document.querySelector(".bk-main")).forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); }); });
+        all(".hd-pages a:not([aria-label])").forEach(function (a, i, list) { a.addEventListener("click", function () { list.forEach(function (x) { x.removeAttribute("aria-current"); }); a.setAttribute("aria-current", "page"); }); });
+        all(".hd-chip > button").forEach(function (b) { b.addEventListener("click", function () { b.parentNode.remove(); }); });
+        $("f-mail").addEventListener("input", function () { this.setAttribute("aria-invalid", String(!/^\S+@\S+\.\S+$/.test(this.value))); });
+        $("toast-undo").addEventListener("click", function () { Handdrawn.toast("Idea moved to the drawer", { icon: "folder", action: "Undo", onAction: function () { Handdrawn.toast("Moved back"); } }); });
+
+        // the side list circles the section you're reading
+        var links = all("#toc a"), io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            links.forEach(function (a) { if (a.hash === "#" + e.target.id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+          });
+        }, { rootMargin: "-20% 0px -70% 0px" });
+        all(".bk-main > section").forEach(function (s) { io.observe(s); });
+      })();
+    </script>
+  </body>
+</html>
