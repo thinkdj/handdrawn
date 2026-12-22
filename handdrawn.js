@@ -8,6 +8,10 @@
  *                           that are taken, and data-hd-range picks a first and last day. Fires "hd:pick" with detail.date, from and to
  *   data-hd-date            on a .hd-input: its date field opens a calendar. Two fields are a first and last day. min and max come
  *                           from the inputs, and data-hd-off works here too
+ *   data-hd-pick            on a .hd-input: its <select> can be typed into. multiple picks several. On the select, data-placeholder is
+ *                           what it says when it's empty. On an option, data-note is the small words beside it
+ *   data-hd-check           on a <form>: what needs fixing is listed at the top, and it isn't sent until that's done
+ *   data-hd-count="id"      how much room is left in that field: its maxlength, or data-hd-max if going over is allowed for now
  *   data-hd-reveal          a button beside a password that shows it
  *   data-hd-draw            the mark is drawn when it scrolls into view
  *   data-hd-turn            a button that turns the sheet over, day and night. Fires "hd:turn" on the document
@@ -324,6 +328,228 @@
     check();
   }
 
+  // ---------- picking from a long list: a face for a <select>, which keeps the answer and sends it with the form ----------
+  var faces = new WeakMap(); // from the real field to the one you see
+  function plain(words) { return words.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+  function picker(box) {
+    var select = box.querySelector("select");
+    if (!select || !box.showPopover) return;
+    var many = select.multiple, id = (select.id || "hd-pick-" + ++uid) + "-", label = select.labels[0], name = select.getAttribute("aria-label") || (label ? label.textContent.trim() : "");
+    var none = [].filter.call(select.options, function (o) { return !o.value; })[0], hint = select.dataset.placeholder || (none ? none.textContent.trim() : "");
+    var input = make("input", { type: "text", id: id + "find", role: "combobox", autocomplete: "off", autocapitalize: "none", spellcheck: "false", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": id + "list" });
+    var list = make("div", { class: "hd-options-list", id: id + "list", role: "listbox", "aria-label": name }), says = make("span", { class: "hd-sr", role: "status" });
+    var shelf = make("div", { class: "hd-menu hd-options", popover: "manual" }, [list]), shown = [], at = -1, typed = false;
+    if (many) list.setAttribute("aria-multiselectable", "true");
+    if (label) label.htmlFor = input.id; else input.setAttribute("aria-label", name);
+    if (select.getAttribute("aria-describedby")) input.setAttribute("aria-describedby", select.getAttribute("aria-describedby"));
+    if (select.required) input.setAttribute("aria-required", "true");
+    input.disabled = select.disabled;
+    faces.set(select, input);
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+    select.after(input);
+    box.append(says, shelf);
+    box.dataset.hdPick = "on";
+    var follow = stick(shelf, box);
+
+    function open() { return shelf.matches(":popover-open"); }
+    function picked() { return [].filter.call(select.options, function (o) { return o.selected && o.value; }); }
+    // what the closed field shows: the words of the one you picked, or a chip for each
+    function sync() {
+      typed = false;
+      var now = picked();
+      if (!many) input.value = now[0] ? now[0].textContent.trim() : "";
+      else {
+        input.value = "";
+        all(".hd-chip", box).forEach(function (c) { c.remove(); });
+        now.forEach(function (o) {
+          var words = o.textContent.trim(), off = make("button", { type: "button", "aria-label": "Remove " + words }, [icon("cross")]);
+          off.disabled = select.disabled;
+          off.addEventListener("click", function () { choose(o); input.focus(); });
+          input.before(make("span", { class: "hd-chip" }, [words, off]));
+        });
+      }
+      input.placeholder = many && now.length ? "" : hint;
+    }
+    function render() {
+      var words = typed ? plain(input.value) : "", first = [], rest = [];
+      [].forEach.call(select.options, function (o) {
+        var i = o.value && !o.disabled ? plain(o.textContent).indexOf(words) : -1;
+        if (i === 0) first.push(o); else if (i > 0) rest.push(o);
+      });
+      shown = first.concat(rest); // the ones that start with it come first
+      list.replaceChildren.apply(list, shown.map(function (o, i) {
+        var note = o.dataset.note || (o.parentNode.label || "");
+        var item = make("div", { class: "hd-menu-item", role: "option", id: id + i, "aria-selected": String(o.selected) }, [make("span", {}, [o.textContent.trim()])]);
+        if (note) item.append(make("small", {}, [note]));
+        item.append(icon("check"));
+        return item;
+      }));
+      if (!shown.length) list.append(make("p", { class: "hd-hint" }, ["Nothing matches “" + input.value.trim() + "”"]));
+      says.textContent = !typed ? "" : shown.length ? shown.length + (shown.length === 1 ? " match" : " matches") : "Nothing matches";
+      var now = shown.findIndex(function (o) { return o.selected; });
+      point(typed ? (shown.length ? 0 : -1) : many ? -1 : now);
+    }
+    function point(i) {
+      at = i;
+      all(".hd-menu-item", list).forEach(function (x, n) { x.classList.toggle("is-at", n === i); });
+      var el = list.children[i];
+      if (i < 0 || !el) return input.removeAttribute("aria-activedescendant");
+      input.setAttribute("aria-activedescendant", el.id);
+      // only the list scrolls, never the page
+      var top = el.offsetTop - list.offsetTop, low = top + el.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top; else if (low > list.scrollTop + list.clientHeight) list.scrollTop = low - list.clientHeight;
+    }
+    function show() {
+      if (input.disabled) return;
+      shelf.style.inlineSize = box.offsetWidth + "px";
+      if (!open()) { shelf.showPopover(); input.setAttribute("aria-expanded", "true"); }
+      render();
+      follow();
+    }
+    function hide() {
+      if (open()) shelf.hidePopover();
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      says.textContent = "";
+    }
+    function choose(o) {
+      if (many) o.selected = !o.selected; else select.value = o.value;
+      sync();
+      tell(select, "input");
+      tell(select, "change");
+      if (!many) hide(); else if (open()) { render(); point(shown.indexOf(o)); follow(); }
+    }
+    input.addEventListener("input", function () { typed = true; show(); });
+    input.addEventListener("keydown", function (e) {
+      if (e.isComposing) return;
+      var n = shown.length;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!open()) { show(); if (at < 0 && shown.length) point(e.key === "ArrowDown" ? 0 : shown.length - 1); return; }
+        if (n) point(e.key === "ArrowDown" ? (at + 1) % n : at < 1 ? n - 1 : at - 1);
+      } else if (e.key === "Enter" && open()) { e.preventDefault(); if (at > -1) choose(shown[at]); }
+      else if (e.key === "Escape" && open()) { e.preventDefault(); e.stopPropagation(); hide(); sync(); }
+      else if (e.key === "Backspace" && many && !input.value && picked().length) { choose(picked().pop()); }
+    });
+    // a press on the list, the arrow or the gap between the chips leaves you typing where you were
+    box.addEventListener("pointerdown", function (e) {
+      if (e.target === input || e.target.closest(".hd-chip") || list.contains(e.target)) return;
+      e.preventDefault();
+      input.focus();
+      if (open()) hide(); else show();
+    });
+    box.addEventListener("mousedown", function (e) { if (e.target !== input) e.preventDefault(); });
+    input.addEventListener("click", function () { if (!open()) { if (!many) input.select(); show(); } });
+    list.addEventListener("click", function (e) { var i = [].indexOf.call(list.children, e.target.closest(".hd-menu-item")); if (shown[i]) choose(shown[i]); });
+    list.addEventListener("pointermove", function (e) { var i = [].indexOf.call(list.children, e.target.closest(".hd-menu-item")); if (i > -1 && i !== at) point(i); });
+    input.addEventListener("blur", function () {
+      // rubbing out the words rubs out the answer, if there's an empty one to go back to
+      if (!many && typed && !input.value.trim() && none && picked().length) { select.value = none.value; tell(select, "input"); tell(select, "change"); }
+      hide();
+      sync();
+    });
+    select.addEventListener("focus", function () { input.focus(); }); // where the browser sends you when it's been left empty
+    select.addEventListener("change", sync);
+    if (select.form) select.form.addEventListener("reset", function () { setTimeout(sync); });
+    sync();
+  }
+
+  // ---------- a form that says what needs fixing, all of it, in one place ----------
+  function checked(form) {
+    var note = form.querySelector("[data-hd-errors]"), ours = new Set(), asked = false;
+    form.noValidate = true; // the browser would stop at the first one, and say it in a bubble
+    if (!note) form.prepend((note = make("div", {})));
+    [["class", "hd-note"], ["data-hd-errors", ""], ["data-tone", "red"], ["role", "group"], ["tabindex", "-1"], ["hidden", ""]].forEach(function (k) { note.setAttribute(k[0], k[1]); });
+    function face(el) { return faces.get(el) || el; }
+    function words(el) { var copy = el.cloneNode(true); all("small, input, select, textarea", copy).forEach(function (x) { x.remove(); }); return copy.textContent.trim().replace(/\s+/g, " "); }
+    function nameOf(el) {
+      var set = el.closest("fieldset"), legend = set && set.querySelector("legend"), label = face(el).labels && face(el).labels[0], own = el.getAttribute("aria-label") || (label ? words(label) : "");
+      if (!legend || (own && el.type !== "radio" && !el.hasAttribute("aria-label"))) return own || el.name;
+      return el.type === "radio" || !own ? words(legend) : words(legend) + ", " + own.toLowerCase();
+    }
+    function noteOf(el) { var field = el.closest(".hd-field"); return field && field.querySelector(".hd-error"); }
+    function wrong() {
+      var names = {};
+      return [].filter.call(form.elements, function (el) {
+        if (!el.willValidate || el.validity.valid) return false;
+        if (el.type !== "radio") return true;
+        return names[el.name] ? false : (names[el.name] = true); // one line for the group
+      });
+    }
+    function mark(el, bad) {
+      if (bad === ours.has(el)) return;
+      var said = noteOf(el);
+      if (bad) ours.add(el); else ours.delete(el);
+      [el, face(el)].forEach(function (x) {
+        if (bad) x.setAttribute("aria-invalid", "true"); else x.removeAttribute("aria-invalid");
+        if (!bad || !said) return;
+        said.id = said.id || "hd-error-" + ++uid;
+        var by = (x.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (by.indexOf(said.id) < 0) x.setAttribute("aria-describedby", by.concat(said.id).join(" "));
+      });
+    }
+    function list(bad) {
+      note.hidden = !bad.length;
+      note.replaceChildren(make("strong", {}, [bad.length === 1 ? "One thing to fix" : bad.length + " things to fix"]), make("ul", {}, bad.map(function (el) {
+        var to = face(el), said = noteOf(el), link;
+        to.id = to.id || "hd-field-" + ++uid;
+        link = make("a", { class: "hd-link", href: "#" + to.id }, [nameOf(el)]);
+        link.addEventListener("click", function (e) { e.preventDefault(); to.focus(); to.scrollIntoView({ block: "center" }); });
+        return make("li", {}, [link, ": " + (said && said.textContent.trim() ? said.textContent.trim() : el.validationMessage)]);
+      })));
+      note.setAttribute("aria-label", note.firstChild.textContent);
+    }
+    // said to have gone well once you've finished with it, and taken back the moment it hasn't
+    function well(el, done) {
+      var field = el.closest(".hd-field");
+      if (!field || !field.querySelector(".hd-ok")) return;
+      var ok = all("input, select, textarea", field).every(function (x) { return !x.willValidate || x.getAttribute("role") === "combobox" || (x.validity.valid && x.value); });
+      if (done || !ok) field.toggleAttribute("data-ok", ok);
+    }
+    // it runs before the page's own submit handlers, so they only hear about a form that's ready
+    form.addEventListener("submit", function (e) {
+      if (e.submitter && e.submitter.formNoValidate) return;
+      var bad = wrong();
+      asked = true;
+      ours.forEach(function (el) { if (bad.indexOf(el) < 0) mark(el, false); });
+      bad.forEach(function (el) { mark(el, true); });
+      list(bad);
+      if (!bad.length) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      note.focus();
+    }, true);
+    // put right as you type; marked wrong only when you leave
+    function again(e) {
+      [].forEach.call(form.elements, function (el) { if (ours.has(el) && el.validity.valid) mark(el, false); });
+      well(e.target, e.type === "change");
+      if (asked && !note.hidden) list(wrong().filter(function (el) { return ours.has(el); }));
+    }
+    form.addEventListener("input", again);
+    form.addEventListener("change", again);
+    form.addEventListener("focusout", function (e) { setTimeout(function () { if (e.target.matches(":user-invalid")) mark(e.target, true); }); });
+    form.addEventListener("reset", function () { setTimeout(function () { asked = false; note.hidden = true; ours.forEach(function (el) { mark(el, false); }); all("[data-ok]", form).forEach(function (f) { f.removeAttribute("data-ok"); }); }); });
+  }
+
+  // ---------- how much room is left ----------
+  function count(out) {
+    var el = doc.getElementById(out.dataset.hdCount), soft = el && +el.dataset.hdMax, max = soft || (el && el.maxLength), says = make("span", { class: "hd-sr", role: "status" }), timer;
+    if (!(max > 0)) return;
+    function say() {
+      var left = max - el.value.length, words = left < 0 ? -left + " too many" : left + " left";
+      out.textContent = words;
+      if (left < 0) out.dataset.tone = "red"; else if (left <= max / 10) out.dataset.tone = "amber"; else delete out.dataset.tone;
+      if (soft) el.setCustomValidity(left < 0 ? "Take out " + -left + (left === -1 ? " character" : " characters") : "");
+      clearTimeout(timer);
+      timer = setTimeout(function () { says.textContent = left <= max / 10 && doc.activeElement === el ? words : ""; }, 900); // read out near the end, once you stop
+    }
+    out.after(says);
+    el.addEventListener("input", say);
+    if (el.form) el.form.addEventListener("reset", function () { setTimeout(say); });
+    say();
+  }
+
   // ---------- small ones, all by delegation ----------
   function slide(input) { var span = (input.max || 100) - (input.min || 0); input.parentNode.style.setProperty("--v", span ? (input.value - (input.min || 0)) / span : 0); }
   // `from` is the button it was turned with: the other side spills out from there
@@ -577,6 +803,9 @@
     once("[data-hd-burger]", from, burger);
     once("[data-hd-calendar]", from, month);
     once("[data-hd-date]", from, dateField);
+    once("[data-hd-pick]", from, picker);
+    once("form[data-hd-check]", from, checked);
+    once("[data-hd-count]", from, count);
     all(".hd-slider > input", from).forEach(slide);
     all(".hd-check[data-mixed]", from).forEach(function (c) { c.indeterminate = true; });
     all("[data-hd-turn]", from).forEach(function (b) { b.setAttribute("aria-pressed", String(root.dataset.hdPaper === "night")); });

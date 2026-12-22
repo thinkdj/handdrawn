@@ -336,6 +336,55 @@
                 </div>
               </div>
             </form>
+            <h3 class="hd-h3">Picking from a long list</h3>
+            <p class="hd-p">Put <code class="hd-code">data-hd-pick</code> round a <code class="hd-code">&lt;select&gt;</code> and you can type to find things in it. The select underneath still holds the answer, so forms send it as they always did, and it works without the script.</p>
+            <div class="bk-demo bk-two" data-src>
+              <div class="hd-field">
+                <label class="hd-label" for="f-city">City</label>
+                <span class="hd-input" data-hd-pick><select id="f-city" name="city"><option value="">Start typing</option><option>Bengaluru</option><option>Chennai</option><option>Delhi</option><option>Hyderabad</option><option>Kochi</option><option>Kolkata</option><option>Kozhikode</option><option>Mumbai</option><option>Pune</option><option>Thiruvananthapuram</option></select><i class="hd-icon" data-icon="down"></i></span>
+              </div>
+              <div class="hd-field">
+                <label class="hd-label" for="f-tools">Tools you use</label>
+                <span class="hd-input" data-hd-pick><select id="f-tools" name="tools" multiple data-placeholder="Pick a few"><optgroup label="Build"><option selected>Ottabase</option><option>apiary</option></optgroup><optgroup label="Launch"><option>Domain Parkour</option></optgroup><optgroup label="Run"><option selected>Tuskly</option><option>Tallybird</option><option>cdn.farm</option></optgroup></select><i class="hd-icon" data-icon="down"></i></span>
+                <p class="hd-hint">Backspace takes the last one off.</p>
+              </div>
+            </div>
+            <h3 class="hd-h3">How it went</h3>
+            <p class="hd-p">Press the button with it half filled in. With <code class="hd-code">data-hd-check</code>, everything that needs fixing is listed at the top, and each line goes to its field. The words come from the field’s own <code class="hd-code">hd-error</code>. Your submit handler only runs once it’s all right.</p>
+            <div class="bk-demo" data-src>
+              <form id="f-launch" data-hd-check>
+                <div class="bk-two">
+                  <div class="hd-field">
+                    <label class="hd-label" for="c-mail">Email</label>
+                    <span class="hd-input"><i class="hd-icon" data-icon="mail"></i><input id="c-mail" name="email" type="email" required autocomplete="off" /></span>
+                    <p class="hd-hint">Try a good one, then leave the field.</p>
+                    <p class="hd-error">Write the whole address, like you@example.com</p>
+                    <p class="hd-ok"><i class="hd-icon" data-icon="check"></i> That works</p>
+                  </div>
+                  <div class="hd-field">
+                    <label class="hd-label" for="c-pass">Password</label>
+                    <span class="hd-input"><input id="c-pass" name="password" type="password" minlength="8" required autocomplete="new-password" /><button class="hd-ring" data-kind="plain" data-size="small" type="button" data-hd-reveal aria-label="Show password"><i class="hd-icon" data-icon="eye"></i></button></span>
+                    <p class="hd-hint">8 characters or more.</p>
+                    <p class="hd-error">Make it 8 characters or more</p>
+                  </div>
+                  <div class="hd-field">
+                    <div class="hd-meta"><label for="c-line">One line about it</label><span data-hd-count="c-line"></span></div>
+                    <span class="hd-input"><input id="c-line" name="line" type="text" data-hd-max="60" value="It reads your receipts and shows what you spend" autocomplete="off" /></span>
+                    <p class="hd-error">Keep it to 60 characters</p>
+                  </div>
+                  <div class="hd-field">
+                    <label class="hd-label" for="c-key">Your address</label>
+                    <span class="hd-input"><input id="c-key" type="text" value="priya.example.com" readonly /><i class="hd-icon" data-icon="lock"></i></span>
+                    <p class="hd-hint">Read-only: you can copy it, not change it.</p>
+                  </div>
+                  <div class="hd-field">
+                    <label class="hd-choice"><input class="hd-check" type="checkbox" name="terms" required /><span>I’ve read the terms</span></label>
+                    <p class="hd-error">Tick this to go on</p>
+                  </div>
+                </div>
+                <div class="hd-row" style="margin-block-start: var(--hd-space-6)"><button class="hd-btn" data-kind="filled" type="submit">Make my page</button><button class="hd-btn" data-kind="plain" type="reset">Start over</button></div>
+              </form>
+            </div>
           </section>
 
           <!-- ---------- choices ---------- -->
@@ -590,7 +639,7 @@
                 <tbody>
                   <tr><th scope="row">handdrawn.art.css</th><td>The drawings</td><td data-number>282 KB</td></tr>
                   <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>66 KB</td></tr>
-                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>35 KB</td></tr>
+                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>49 KB</td></tr>
                 </tbody>
               </table>
             </div>
@@ -699,6 +748,7 @@
           rem.textContent = parseFloat(getComputedStyle(root).getPropertyValue("--hd-space-" + n)) * 16 + "px";
           $("steps").append(code, rem, bar);
         }
+        $("f-launch").addEventListener("submit", function (e) { e.preventDefault(); Handdrawn.toast("All good. This is an example, so nothing was sent."); });
 
         // icons
         "check cross plus minus search menu more sliders up down left right arrow-right arrow-left arrow-up external link mail send bell home user users calendar clock heart star bookmark tag flag folder file image camera pencil eraser trash copy download upload refresh lock eye eye-off help info warning sun moon rocket bolt bulb chart code globe pin play pause clip cup bee stamp sheet spin".split(" ").forEach(function (name) {
