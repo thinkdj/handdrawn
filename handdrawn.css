@@ -128,6 +128,10 @@
 }
 /* red in a form means "fix this", so words in a field are selected in navy */
 .hd :is(input, textarea)::selection { background: var(--hd-ink); }
+/* handdrawn.js scribbles in behind the selected words instead. It can't see inside a field, so those keep the plain block */
+.hd-shades .hd :not(input, textarea)::selection { background: transparent; }
+.hd-shade-pad { position: absolute; z-index: -1; pointer-events: none; }
+.hd-shade-under { isolation: isolate; }
 :where(.hd) :focus-visible {
   outline: 2.5px solid var(--hd-ink);
   outline-offset: 7px;
