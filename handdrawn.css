@@ -308,6 +308,338 @@
 .hd-icon[data-icon="spin"] { animation: hd-spin 0.9s steps(9) infinite; }
 @keyframes hd-spin { to { rotate: 1turn; } }
 
+/* ---------- 5. loops: things you press ---------- */
+.hd-btn {
+  --hd-k: 1;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-block-size: calc(44px * var(--hd-k));
+  min-inline-size: calc(64px * var(--hd-k));
+  padding: 0.3em 1.25em;
+  border: 0;
+  border-radius: calc(22px * var(--hd-k));
+  background: var(--hd-paper);
+  color: var(--hd-ink);
+  font: var(--hd-hand-weight) calc(var(--hd-size-hand) * var(--hd-type, 1))/1.15 var(--hd-hand);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: translate 0.1s;
+}
+.hd-btn[data-size="small"] { --hd-k: 0.8; --hd-type: 0.92; padding-inline: 1em; }
+.hd-btn[data-size="large"] { --hd-k: 1.28; --hd-type: 1.2; }
+/* the shading never lines up with the outline exactly. Nobody's does */
+.hd-btn::after { inset: 2px 0 0 3px; z-index: -1; border-radius: inherit; --_art: var(--hd-press-1); --_size: 128px; --_repeat: repeat; opacity: 0.55; }
+.hd-btn[data-kind="filled"],
+.hd-btn[aria-pressed="true"] { color: var(--hd-on-ink); }
+.hd-btn[data-kind="filled"]::after,
+.hd-btn[aria-pressed="true"]::after { --_art: var(--hd-press-4); --hd-draw: 114%; opacity: 1; }
+.hd-btn[data-kind="plain"] { min-inline-size: 0; padding-inline: 0.8em; background: none; }
+.hd-btn > .hd-icon:first-child:not(:only-child) { margin-inline-start: -0.25em; }
+
+/* round ones, for a single icon. They need an aria-label */
+.hd-ring {
+  --hd-size: 44px;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--hd-size);
+  block-size: var(--hd-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--hd-ink);
+  font: var(--hd-hand-weight) var(--hd-size-hand)/1 var(--hd-hand);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate 0.1s;
+}
+.hd-ring[data-size="small"] { --hd-size: 32px; font-size: 0.9rem; }
+.hd-ring[data-size="large"] { --hd-size: 60px; font-size: 1.5rem; }
+.hd-ring::before { content: ""; inset: calc(var(--hd-size) * -0.09); mask: var(--hd-ring-1) center / 100% 100% no-repeat; }
+.hd-ring::after { inset: calc(var(--hd-size) * -0.06); z-index: -1; opacity: 0.22; --_art: var(--hd-disc); }
+.hd-ring[data-kind="plain"]::before { content: none; }
+.hd-ring[data-kind="filled"], .hd-ring[aria-pressed="true"] { color: var(--hd-on-ink); }
+.hd-ring[data-kind="filled"]::after, .hd-ring[aria-pressed="true"]::after { --hd-draw: 114%; opacity: 1; }
+
+@media (hover: hover) {
+  .hd-btn:not(:disabled, [aria-disabled="true"]):hover::after,
+  .hd-ring:not(:disabled, [aria-disabled="true"]):hover::after { --hd-draw: 114%; }
+  .hd-btn:not(:disabled, [aria-disabled="true"]):hover::before { animation: hd-boil-loop var(--hd-boil) step-end infinite; }
+  .hd-ring:not(:disabled, [aria-disabled="true"], [data-kind="plain"]):hover::before { animation: hd-boil-ring var(--hd-boil) step-end infinite; }
+  .hd-link:not([data-wavy]):hover { text-decoration-thickness: 3.2px; }
+  .hd-link[data-wavy]:hover { color: var(--hd-ink); }
+}
+.hd-btn:not(:disabled, [aria-disabled="true"]):active,
+.hd-ring:not(:disabled, [aria-disabled="true"]):active { translate: 1px 2px; }
+
+/* off: someone took the eraser to it */
+.hd-btn:is(:disabled, [aria-disabled="true"]),
+.hd-ring:is(:disabled, [aria-disabled="true"]),
+:is(.hd-check, .hd-radio, .hd-switch):disabled,
+.hd-slider:has(:disabled),
+.hd-input:has(> :is(input, select, textarea):disabled) {
+  cursor: not-allowed;
+  opacity: 0.62;
+  mask: linear-gradient(106deg, #000 0 14%, rgb(0 0 0 / 0.26) 24% 33%, #000 44% 58%, rgb(0 0 0 / 0.3) 69% 78%, #000 90%);
+  mask-clip: no-clip;
+}
+:is(input, select, textarea):disabled { cursor: not-allowed; }
+
+.hd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.1rem; }
+.hd-stack { display: grid; gap: 1.1rem; justify-items: start; }
+.hd-stack[data-wide] { justify-items: stretch; }
+
+/* data-gap="1" to "8" on a row or a stack: a step of the spacing scale */
+[data-gap="1"] { gap: var(--hd-space-1); }
+[data-gap="2"] { gap: var(--hd-space-2); }
+[data-gap="3"] { gap: var(--hd-space-3); }
+[data-gap="4"] { gap: var(--hd-space-4); }
+[data-gap="5"] { gap: var(--hd-space-5); }
+[data-gap="6"] { gap: var(--hd-space-6); }
+[data-gap="7"] { gap: var(--hd-space-7); }
+[data-gap="8"] { gap: var(--hd-space-8); }
+
+/* ---------- 6. trays: things you write in ---------- */
+.hd-field { display: grid; gap: var(--hd-space-2); min-inline-size: 0; }
+.hd-label { font: var(--hd-hand-weight) var(--hd-size-hand)/1.3 var(--hd-hand); }
+.hd-hint, .hd-error { margin: 0.15rem 0 0; color: var(--hd-soft); font: 400 var(--hd-size-1)/1.4 var(--hd-text); }
+.hd-error { display: none; color: var(--hd-red); font: var(--hd-hand-weight) var(--hd-size-hand)/1.3 var(--hd-hand); }
+.hd-input {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 46px;
+  padding-inline: 0.85rem;
+  background: var(--hd-paper);
+}
+.hd-input > :is(input, select, textarea) {
+  flex: 1;
+  min-inline-size: 0;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0.55rem 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  color: var(--hd-ink);
+  font: 400 var(--hd-size-2)/1.5 var(--hd-text);
+  caret-color: var(--hd-ink);
+}
+.hd-input ::placeholder { color: var(--hd-soft); opacity: 1; }
+/* writing in it: the faint sides are drawn firmly, and the base line gets a second stroke */
+.hd-input::after { inset: auto 0 -8px 2px; block-size: 13px; --_art: var(--hd-under-1); }
+.hd-input:focus-within::before { --_c: 26px; --_e: 14px; --_o: 9px; mask-image: var(--hd-box-2); }
+.hd-input:focus-within::after { --hd-draw: 114%; }
+.hd-input > .hd-btn { margin-inline-end: -0.35rem; }
+.hd-input > .hd-ring:last-child { margin-inline-end: -0.3rem; }
+
+.hd-input > textarea {
+  display: block;
+  min-block-size: 6rem;
+  margin-block: 0.6rem;
+  padding: 0;
+  resize: vertical;
+  line-height: 2rem;
+  field-sizing: content;
+  background: linear-gradient(transparent calc(2rem - 1.5px), color-mix(in srgb, var(--hd-ink) 17%, transparent) 0) 0 0 / 100% 2rem local;
+}
+.hd-input > select { appearance: none; margin-inline-end: -2.3rem; padding-inline-end: 2.4rem; cursor: pointer; }
+.hd-input > select + .hd-icon { pointer-events: none; }
+.hd-input option { background: var(--hd-paper); color: var(--hd-ink); }
+@supports (appearance: base-select) {
+  .hd-input > select, .hd-input > select::picker(select) { appearance: base-select; }
+  .hd-input > select::picker-icon { display: none; }
+  .hd-input > select::picker(select) { margin-block: 14px; padding: 6px; border: 2px solid var(--hd-ink); border-radius: 3px 7px 4px 8px / 6px 3px 8px 4px; background: var(--hd-paper); color: var(--hd-ink); }
+  .hd-input option { padding: 0.45rem 0.7rem; border-radius: 4px; }
+  .hd-input option:is(:hover, :focus-visible) { outline: 0; background: color-mix(in srgb, var(--hd-ink) 12%, var(--hd-paper)); }
+}
+
+/* the red end, in a form: a wavy line under it, and a note saying what to do */
+.hd-field:has([aria-invalid="true"], :user-invalid) .hd-input::before { background: var(--hd-red); }
+.hd-field:has([aria-invalid="true"], :user-invalid) .hd-input::after { inset-block-end: -9px; block-size: 14px; background: var(--hd-red); --_art: var(--hd-wave); --_size: 192px 14px; --_repeat: repeat-x; --hd-draw: 114%; }
+.hd-field:has([aria-invalid="true"], :user-invalid) .hd-error { display: block; margin-block-start: 0.4rem; }
+.hd-field:has([aria-invalid="true"], :user-invalid) .hd-error ~ .hd-hint,
+.hd-field:has([aria-invalid="true"], :user-invalid) .hd-hint:has(~ .hd-error) { display: none; }
+
+/* gone well: a green stroke along the base, and a note. data-ok goes on the field; in a data-hd-check form it's put there for you */
+.hd-ok { display: none; margin: 0.4rem 0 0; color: var(--hd-green); font: var(--hd-hand-weight) var(--hd-size-hand)/1.3 var(--hd-hand); }
+.hd-field[data-ok]:not(:has([aria-invalid="true"], :user-invalid)) > .hd-ok { display: block; }
+.hd-field[data-ok]:not(:has([aria-invalid="true"], :user-invalid)) > .hd-hint { display: none; }
+.hd-field[data-ok]:not(:has([aria-invalid="true"], :user-invalid)) > .hd-input::after { --hd-draw: 114%; background: var(--hd-green); }
+/* read-only: the tray's sides are gone and its base is dashes. There's nothing to write in, but you can still copy it */
+.hd-input:has(> [readonly]) { background: none; }
+.hd-input:has(> [readonly])::before { inset: auto 0 -5px; block-size: 10px; opacity: 0.7; mask: var(--hd-dashes) 0 0 / 240px 10px repeat-x; }
+:is(.hd-check, .hd-radio)[aria-invalid="true"]::before { background: var(--hd-red); }
+/* how much room is left. handdrawn.js counts */
+[data-hd-count] { color: var(--hd-soft); font: 400 var(--hd-size-1)/1.4 var(--hd-text); font-variant-numeric: tabular-nums; }
+[data-hd-count][data-tone] { color: var(--hd-ink); font-weight: 600; }
+:root:not(.hd-js) [data-hd-reveal] { display: none; }
+/* everything that needs fixing, at the top of the form */
+.hd-note[data-hd-errors]:not([hidden]) { margin-block-end: var(--hd-space-5); }
+.hd-note[hidden] { display: none; }
+.hd-note[data-hd-errors] ul { display: grid; gap: var(--hd-space-1); margin: 0; padding: 0; list-style: none; }
+
+/* a <select> you can type into. handdrawn.js puts this face on the real one, which still holds the answer */
+.hd-input[data-hd-pick="on"] { flex-wrap: wrap; gap: 0.45rem 0.6rem; cursor: text; }
+.hd-input[data-hd-pick="on"]:has(> .hd-chip) { padding-block: 0.5rem; }
+.hd-input[data-hd-pick="on"] > .hd-chip ~ input { padding-block: 0.1rem; }
+.hd-input[data-hd-pick="on"] > select { position: absolute; inset: auto auto 0 0; flex: none; inline-size: 1px; block-size: 1px; margin: 0; padding: 0; opacity: 0; clip-path: inset(50%); pointer-events: none; }
+.hd-input[data-hd-pick="on"] > input { flex: 1 1 6rem; inline-size: 6rem; }
+.hd-input[data-hd-pick="on"] > .hd-icon { pointer-events: none; }
+.hd-input[data-hd-pick="on"] > .hd-icon:last-of-type { margin-inline-start: auto; }
+
+.hd-number { inline-size: 11rem; padding-inline: 0.45rem; }
+.hd-number > input { text-align: center; appearance: textfield; font-variant-numeric: tabular-nums; }
+.hd-number > input::-webkit-inner-spin-button { display: none; }
+.hd-number > .hd-ring:last-child { margin-inline-end: 0; }
+
+.hd-drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 1.6rem 1.2rem;
+  isolation: isolate;
+  text-align: center;
+  cursor: pointer;
+}
+.hd-drop > input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.hd-drop:has(:focus-visible) { outline: 2.5px solid var(--hd-ink); outline-offset: 11px; }
+.hd-drop > .hd-icon { font-size: 1.6rem; }
+/* a box that's waiting for something is drawn in dashes, fitted a whole number of times between the corners, where two always cross */
+.hd-drop::before, .hd-empty::before {
+  content: "";
+  inset: -6px;
+  padding: 6px; /* the lines run along the inside of this */
+  mask:
+    var(--hd-dashed-across-1) 0 -6px / 120px 12px round no-repeat, var(--hd-dashed-across-2) 0 calc(100% + 6px) / 120px 12px round no-repeat,
+    var(--hd-dashed-down-1) -6px 0 / 12px 120px no-repeat round, var(--hd-dashed-down-2) calc(100% + 6px) 0 / 12px 120px no-repeat round;
+  mask-origin: content-box;
+}
+.hd-drop::after { inset: 5px; z-index: -1; opacity: 0.4; --_art: var(--hd-press-1); --_size: 128px; --_repeat: repeat; }
+.hd-drop:is(:hover, .is-over)::after { --hd-draw: 114%; }
+.hd-drop:is(:hover, .is-over)::before { animation: hd-boil-dashes var(--hd-boil) step-end infinite; }
+@keyframes hd-boil-dashes { 50% { mask-image: var(--hd-dashed-across-2), var(--hd-dashed-across-1), var(--hd-dashed-down-2), var(--hd-dashed-down-1); } }
+
+/* ---------- 7. choices ---------- */
+.hd-choice { display: inline-flex; align-items: flex-start; gap: var(--hd-space-3); cursor: pointer; }
+.hd-choice > span { padding-block-start: 0.02rem; }
+.hd-choice small { display: block; color: var(--hd-soft); font-size: var(--hd-size-0); }
+.hd-choices { display: grid; gap: var(--hd-space-3); justify-items: start; margin: 0; padding: 0; border: 0; list-style: none; }
+.hd-check, .hd-radio, .hd-switch { appearance: none; position: relative; flex: none; margin: 0; background: none; cursor: pointer; }
+.hd-check, .hd-radio { inline-size: 24px; block-size: 24px; margin-block-start: 0.12rem; }
+.hd-check::before { content: ""; inset: -2px; mask: var(--hd-tick-box) center / 100% 100% no-repeat; }
+.hd-check::after { inset: -9px -8px -1px -2px; --_art: var(--hd-tick); }
+.hd-check:indeterminate::after { inset: -5px; --_art: var(--hd-dash); }
+.hd-check:is(:checked, :indeterminate)::after { --hd-draw: 114%; }
+.hd-radio { border-radius: 50%; }
+.hd-radio::before { content: ""; inset: -1px; mask: var(--hd-dot) center / 100% 100% no-repeat; }
+/* picked in one go: once round the outside, then in, and round and round to the middle. The old one is rubbed out */
+.hd-radio::after {
+  --hd-page: 0;
+  --hd-rub-at: 0;
+  inset: -6px;
+  mask-image: var(--hd-swirl), var(--hd-rubbing);
+  mask-size: 100% 1000%, 100% 1300%;
+  mask-position: 0 calc(100% * var(--hd-page) / 9), 0 calc(100% * var(--hd-rub-at) / 12);
+  mask-repeat: no-repeat;
+  transition: --hd-rub-at 0.24s linear, --hd-page 0s 0.24s, opacity 0s 0.24s;
+}
+.hd-radio:checked::after { --hd-page: 9; --hd-rub-at: 6; transition: --hd-page 0.46s cubic-bezier(0.35, 0, 0.6, 1), opacity 0.06s; }
+@media (hover: hover) {
+  /* pointing at it: the loop round the outside, lightly */
+  :is(.hd-choice:hover > .hd-radio, .hd-radio:hover):not(:checked, :disabled)::after { --hd-page: 3; --hd-rub-at: 6; opacity: 0.32; transition: --hd-page 0.18s linear; }
+}
+.hd-check:focus-visible, .hd-radio:focus-visible { outline-offset: 5px; }
+
+/* the knob is a ball. Switched on, it rolls over, winding on more pencil as it goes, and leaves loops behind it. Off winds them up again */
+.hd-switch { inline-size: 52px; block-size: 28px; border-radius: 14px; }
+.hd-switch::before, .hd-switch::after { --hd-page: 0; --hd-roll: 0; content: ""; transition: --hd-roll 0.44s cubic-bezier(0.45, 0.05, 0.35, 1), --hd-page 0.44s cubic-bezier(0.45, 0.05, 0.35, 1), scale 0.1s; }
+.hd-switch::before {
+  inset: -4px;
+  /* the outline, and the loops with a hole in them where the ball is */
+  mask-image: var(--hd-switch), var(--hd-coil), radial-gradient(circle at calc(19px + 22px * var(--hd-roll)) 50%, transparent 9.5px, #000 10px);
+  mask-size: 100% 100%, 100% 900%, 100% 100%;
+  mask-position: 0 0, 0 calc(100% * var(--hd-page) / 8), 0 0;
+  mask-repeat: no-repeat;
+  mask-composite: add, intersect, add;
+}
+.hd-switch::after {
+  inset: 0 auto auto 1px;
+  inline-size: 28px;
+  block-size: 28px;
+  mask: var(--hd-ball) 0 calc(100% * var(--hd-page) / 4) / 100% 500% no-repeat;
+  translate: calc(22px * var(--hd-roll)) 0;
+  rotate: calc(200deg * var(--hd-roll));
+}
+.hd-switch:checked::before { --hd-page: 8; --hd-roll: 1; }
+.hd-switch:checked::after { --hd-page: 4; --hd-roll: 1; }
+.hd-switch:not(:disabled):active::after { scale: 0.9; }
+@media (hover: hover) {
+  /* pointing at it: the ball leans the way it's about to roll */
+  :is(.hd-choice:hover > .hd-switch, .hd-switch:hover):not(:disabled)::before, :is(.hd-choice:hover > .hd-switch, .hd-switch:hover):not(:disabled)::after { --hd-roll: 0.1; }
+  :is(.hd-choice:hover > .hd-switch, .hd-switch:hover):not(:disabled):checked::before, :is(.hd-choice:hover > .hd-switch, .hd-switch:hover):not(:disabled):checked::after { --hd-roll: 0.9; }
+}
+
+.hd-seg { position: relative; user-select: none; -webkit-user-select: none; display: inline-flex; flex-wrap: wrap; min-block-size: 44px; padding-inline: 6px; border-radius: 22px; background: var(--hd-paper); }
+.hd-seg label { position: relative; display: flex; cursor: pointer; }
+.hd-seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+/* One pencil goes from choice to choice. It rubs the old one out towards the new one, and scribbles that in from the side it came from.
+ * Two flipbooks held over the finished shading do it, both open in the middle when a choice is picked. A choice to its right rests at
+ * their first page and one to its left at their last, so the pencil always arrives from the picked one, and leaves towards it */
+.hd-seg span { position: relative; isolation: isolate; display: flex; align-items: center; gap: 0.4em; min-block-size: 44px; padding: 0 1.05em; font: var(--hd-hand-weight) var(--hd-size-hand)/1.1 var(--hd-hand); transition: color 0.1s, translate 0.1s; }
+.hd-seg span::after {
+  --hd-page: 0;
+  --hd-rub-at: 0;
+  inset: 1px -3px;
+  z-index: -1;
+  mask-image: var(--hd-fill), var(--hd-filling), var(--hd-rubbing);
+  mask-size: 100% 100%, 100% 1700%, 100% 1300%;
+  mask-position: 0 0, 0 calc(100% * var(--hd-page) / 16), 0 calc(100% * var(--hd-rub-at) / 12);
+  mask-repeat: no-repeat;
+  /* rubbed out first, and only then back to bare paper */
+  transition: --hd-rub-at 0.26s linear, --hd-page 0s 0.26s, opacity 0s 0.26s;
+}
+.hd-seg label:has(~ label :checked) span::after { --hd-page: 16; --hd-rub-at: 12; }
+.hd-seg :checked + span { color: var(--hd-on-ink); transition-delay: 0.14s, 0s; }
+.hd-seg :checked + span::after { --hd-page: 8; --hd-rub-at: 6; transition: --hd-page 0.36s linear, opacity 0.06s; }
+.hd-seg label:active > span { translate: 1px 2px; }
+@media (hover: hover) {
+  /* pointing at one: the first loose strokes, barely touching the paper. Picking it presses down and carries on from there */
+  .hd-seg label:hover > input:not(:checked, :disabled) + span::after { --hd-page: 4; --hd-rub-at: 6; opacity: 0.28; transition: --hd-page 0.18s linear; }
+  .hd-seg label:has(~ label :checked):hover > input:not(:disabled) + span::after { --hd-page: 12; }
+}
+.hd-seg :focus-visible + span { outline: 2.5px solid var(--hd-ink); outline-offset: 5px; border-radius: 8px; }
+
+/* style="--v: 0.4" is where the handle starts. handdrawn.js keeps it in step after that */
+.hd-slider { --v: 0; position: relative; display: block; min-inline-size: 8rem; block-size: 34px; }
+.hd-slider::before, .hd-slider::after { content: ""; inset: calc(50% - 8px) 0 auto; block-size: 16px; }
+.hd-slider::before { mask: var(--hd-track) center / 100% 100% no-repeat; }
+.hd-slider::after { mask: var(--hd-track-fill) center / 100% 100% no-repeat; clip-path: inset(-4px calc(100% - 15px - (100% - 30px) * var(--v)) -4px 0); }
+.hd-slider > input { appearance: none; position: relative; z-index: 1; display: block; inline-size: 100%; block-size: 34px; margin: 0; background: none; cursor: pointer; }
+.hd-slider > input::-webkit-slider-runnable-track { block-size: 34px; background: none; }
+.hd-slider > input::-webkit-slider-thumb { appearance: none; inline-size: 30px; block-size: 30px; margin-block-start: 2px; border: 0; background: var(--hd-ink); mask: var(--hd-disc) center / 118% no-repeat; cursor: grab; }
+.hd-slider > input::-moz-range-track { background: none; }
+.hd-slider > input::-moz-range-thumb { inline-size: 30px; block-size: 30px; border: 0; border-radius: 0; background: var(--hd-ink); mask: var(--hd-disc) center / 118% no-repeat; cursor: grab; }
+.hd-slider > input:active::-webkit-slider-thumb { cursor: grabbing; scale: 0.9; }
+.hd-slider > input:focus-visible { outline: 0; }
+.hd-slider:has(:focus-visible) { outline: 2.5px solid var(--hd-ink); outline-offset: 4px; border-radius: 12px; }
+
 /* ---------- 16. turning the sheet over: the other side spills out of the button like ink ---------- */
 /* <button class="hd-ring" data-hd-turn><i class="hd-sky"></i></button>. The moon by day and the sun by night, since that's what you'd get.
  * One sets as the other rises. Point at it and the sun's rays turn, or the moon rocks and its stars twinkle */
