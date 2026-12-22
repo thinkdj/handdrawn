@@ -1063,6 +1063,34 @@ ol.hd-list > li::marker { font-family: var(--hd-hand); font-size: var(--hd-size-
 .hd-svg { display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; mask: var(--hd-grain) 0 0 / 128px; mask-clip: no-clip; }
 .hd-svg [data-tone] { color: var(--hd-ink); stroke: currentColor; }
 
+/* ---------- 14. pictures ---------- */
+/* a print: the picture and its caption, in one drawn frame. data-lift, data-tilt and hd-tape work as they do on a card.
+ * data-kind="plain" leaves the frame off */
+.hd-photo { position: relative; display: grid; align-content: start; gap: var(--hd-space-3); margin: 0; padding: var(--hd-space-3); background: var(--hd-paper); color: var(--hd-ink); }
+.hd-photo :is(img, video) { display: block; inline-size: 100%; block-size: auto; }
+.hd-photo > a { display: block; }
+.hd-photo > figcaption { padding: 0 var(--hd-space-1) var(--hd-space-1); font: var(--hd-hand-weight) var(--hd-size-hand)/1.35 var(--hd-hand); }
+.hd-photo > figcaption small { display: block; color: var(--hd-soft); font: 400 var(--hd-size-0)/1.4 var(--hd-text); }
+.hd-photo[data-tilt="left"] { rotate: -1.4deg; }
+.hd-photo[data-tilt="right"] { rotate: 1.2deg; }
+.hd-photo[data-kind="plain"] { padding: 0; background: none; }
+.hd-photo[data-kind="plain"]::before { content: none; }
+/* side by side, all cropped to one shape: --hd-ratio, 4 / 3 unless you say. data-kind="strip" is one row that scrolls */
+.hd-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--hd-space-6); margin: 0; padding: 0; list-style: none; }
+.hd-gallery .hd-photo img { aspect-ratio: var(--hd-ratio, 4 / 3); object-fit: cover; }
+.hd-gallery[data-kind="strip"] { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(78%, 17rem); margin-inline: -14px; padding: 14px 14px 22px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 14px; }
+.hd-gallery[data-kind="strip"] > * { scroll-snap-align: start; }
+a[data-hd-zoom] { cursor: zoom-in; }
+@media (hover: hover) { .hd-photo:has(> a[data-hd-zoom]:hover)::before { animation: hd-boil-box var(--hd-boil) step-end infinite; } }
+/* held up close. handdrawn.js makes one of these for the page */
+.hd-zoom { inline-size: fit-content; max-inline-size: calc(100vw - 2.6rem); }
+.hd-zoom figure { display: grid; justify-items: center; gap: var(--hd-space-3); margin: 0; padding: var(--hd-space-3); }
+.hd-zoom img { display: block; max-inline-size: 100%; max-block-size: calc(100dvh - 10rem); inline-size: auto; block-size: auto; }
+.hd-zoom figcaption { display: flex; align-items: center; justify-content: space-between; gap: var(--hd-space-4); inline-size: 100%; min-inline-size: 0; font: var(--hd-hand-weight) var(--hd-size-hand)/1.35 var(--hd-hand); }
+.hd-zoom figcaption > span { flex: 1; text-align: center; text-wrap: balance; }
+.hd-zoom figcaption small { display: block; color: var(--hd-soft); font: 400 var(--hd-size-0)/1.4 var(--hd-text); }
+.hd-zoom [hidden] { display: none; }
+
 /* ---------- 16. turning the sheet over: the other side spills out of the button like ink ---------- */
 /* <button class="hd-ring" data-hd-turn><i class="hd-sky"></i></button>. The moon by day and the sun by night, since that's what you'd get.
  * One sets as the other rises. Point at it and the sun's rays turn, or the moon rocks and its stars twinkle */

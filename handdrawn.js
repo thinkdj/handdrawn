@@ -13,6 +13,7 @@
  *   data-hd-check           on a <form>: what needs fixing is listed at the top, and it isn't sent until that's done
  *   data-hd-count="id"      how much room is left in that field: its maxlength, or data-hd-max if going over is allowed for now
  *   data-hd-reveal          a button beside a password that shows it
+ *   data-hd-zoom="words"    on a link to a picture: open it here, with those words. In a .hd-gallery, arrow keys go to the next one
  *   data-hd-chart="line"    on a .hd-chart round a table: draw it. "columns" stacks the series, so nothing in it can be below zero.
  *                           data-hd-unit names the scale, and --hd-tall sets the height. Cells can say ₹4,200, 12% or 4.2K. For
  *                           anything else, such as 1.200,50 or 3 lakh, put the plain number in the cell's data-value
@@ -552,6 +553,44 @@
     if (el.form) el.form.addEventListener("reset", function () { setTimeout(say); });
     say();
   }
+
+  // ---------- pictures, held up close ----------
+  var held;
+  function hold(link) {
+    var set = link.closest(".hd-gallery"), links = set ? all("a[data-hd-zoom]", set) : [link], at = links.indexOf(link);
+    if (!held) {
+      var ring = function (name, label) { return make("button", { class: "hd-ring", "data-size": "small", type: "button", "aria-label": label }, [icon(name)]); };
+      held = { img: make("img", {}), words: make("span", { "aria-live": "polite" }), back: ring("left", "Previous picture"), on: ring("right", "Next picture") };
+      held.box = make("dialog", { class: "hd-dialog hd-zoom" }, [make("button", { class: "hd-ring", type: "button", "data-hd-close": "", "aria-label": "Close" }, [icon("cross")]),
+        make("figure", {}, [held.img, make("figcaption", {}, [held.back, held.words, held.on])])]);
+      held.back.addEventListener("click", function () { held.step(-1); });
+      held.on.addEventListener("click", function () { held.step(1); });
+      held.box.addEventListener("keydown", function (e) { var by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); held.step(by); } });
+      doc.body.append(held.box);
+    }
+    function show() {
+      var a = links[at], small = a.querySelector("img"), alt = small ? small.alt : "", caption = a.dataset.hdZoom || "", big = new Image();
+      if (small) held.img.src = small.currentSrc || small.src; // the small one until the big one is here
+      held.img.alt = alt;
+      big.onload = function () { if (held.now === a) held.img.src = big.src; };
+      big.onerror = function () { if (held.now === a && !small) { held.box.close(); location.href = a.href; } };
+      held.now = a;
+      big.src = a.href;
+      held.words.replaceChildren(caption);
+      if (links.length > 1) held.words.append(make("small", {}, [at + 1 + " of " + links.length]));
+      held.box.setAttribute("aria-label", caption || alt || "Picture");
+      held.back.hidden = held.on.hidden = links.length < 2;
+    }
+    held.step = function (by) { at = (at + by + links.length) % links.length; show(); };
+    show();
+    held.box.showModal();
+  }
+  doc.addEventListener("click", function (e) {
+    var a = e.target.closest("a[data-hd-zoom]");
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab is still a new tab
+    e.preventDefault();
+    hold(a);
+  });
 
   // ---------- charts, from the table they're about ----------
   var SVG = "http://www.w3.org/2000/svg";

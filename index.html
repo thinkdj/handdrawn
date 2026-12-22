@@ -105,6 +105,7 @@
             <li><a href="#open">Things that open</a></li>
             <li><a href="#telling">Telling</a></li>
             <li><a href="#holding">Holding</a></li>
+            <li><a href="#pictures">Pictures</a></li>
             <li><a href="#dates">Dates</a></li>
             <li><a href="#counting">Counting</a></li>
             <li><a href="#use">Use it</a></li>
@@ -639,8 +640,8 @@
                 <thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col" data-number>Size</th></tr></thead>
                 <tbody>
                   <tr><th scope="row">handdrawn.art.css</th><td>The drawings</td><td data-number>282 KB</td></tr>
-                  <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>71 KB</td></tr>
-                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>61 KB</td></tr>
+                  <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>74 KB</td></tr>
+                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>63 KB</td></tr>
                 </tbody>
               </table>
             </div>
@@ -653,6 +654,46 @@
                 <p class="hd-p">Press <kbd class="hd-kbd">Ctrl</kbd> <kbd class="hd-kbd">K</kbd> to search, or <a class="hd-link" href="#holding">read the notes</a>.</p>
                 <div class="hd-row"><span class="hd-avatar" role="img" aria-label="DJ">dj</span><span class="hd-hand">The whole team</span></div>
               </div>
+            </div>
+          </section>
+
+          <!-- ---------- pictures ---------- -->
+          <section id="pictures" aria-labelledby="pictures-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="pictures-h">Pictures</h2>
+            <p class="hd-p">A print: the picture and its caption in one frame. It takes tape, a tilt and a shadow, the same as a card. Link to the big one with <code class="hd-code">data-hd-zoom</code> and it opens here instead of on a page of its own.</p>
+            <p class="bk-from"><small>These pictures are samples from <a class="hd-link" href="https://think.dj/projects/refreshie/">Refreshie</a>, a thinkdj project.</small></p>
+            <div class="bk-demo bk-two" data-src style="row-gap: 52px">
+              <figure class="hd-photo" data-lift data-tilt="left"><i class="hd-tape"></i>
+                <a href="assets.sample/refreshie-app-window.png" data-hd-zoom="The app"><img src="assets.sample/refreshie-app-window.png" alt="Refreshie’s window, with its break settings" width="837" height="430" loading="lazy" /></a>
+                <figcaption>Refreshie, the whole of it<small>Desktop, 2019</small></figcaption>
+              </figure>
+              <figure class="hd-photo" data-kind="plain">
+                <img src="assets.sample/refreshie-break-screen.webp" alt="Refreshie’s break screen" width="600" height="278" loading="lazy" />
+                <figcaption>No frame, for a picture with edges of its own</figcaption>
+              </figure>
+            </div>
+            <h3 class="hd-h3">A few together</h3>
+            <p class="hd-p">Everything in a gallery is cropped to one shape, which you set with <code class="hd-code">--hd-ratio</code>. Open one and the arrow keys go through the rest.</p>
+            <p class="bk-from"><small>These marks are samples from <a class="hd-link" href="https://think.dj/projects/uppcoming/">Uppcoming</a>, a thinkdj project.</small></p>
+            <div class="bk-demo" data-src>
+              <div class="hd-gallery" style="--hd-ratio: 1">
+                <figure class="hd-photo"><a href="assets.sample/uppcoming-mark-up-arrow.webp" data-hd-zoom="An up arrow"><img src="assets.sample/uppcoming-mark-up-arrow.webp" alt="A round badge with a U that turns into an up arrow" width="480" height="480" loading="lazy" /></a><figcaption>An up arrow</figcaption></figure>
+                <figure class="hd-photo"><a href="assets.sample/uppcoming-mark-film-reel.webp" data-hd-zoom="A film reel"><img src="assets.sample/uppcoming-mark-film-reel.webp" alt="A film reel tucked in a pocket" width="480" height="480" loading="lazy" /></a><figcaption>A film reel</figcaption></figure>
+                <figure class="hd-photo"><a href="assets.sample/uppcoming-mark-torn-ticket.webp" data-hd-zoom="A torn ticket"><img src="assets.sample/uppcoming-mark-torn-ticket.webp" alt="A torn ticket with a U on it" width="480" height="480" loading="lazy" /></a><figcaption>A torn ticket</figcaption></figure>
+            </div>
+            </div>
+            <h3 class="hd-h3">In a strip</h3>
+            <p class="hd-p">Add <code class="hd-code">data-kind="strip"</code> for one row that scrolls sideways.</p>
+            <p class="bk-from"><small>These marks are samples from <a class="hd-link" href="https://think.dj/projects/uppcoming/">Uppcoming</a>, a thinkdj project.</small></p>
+            <div class="bk-demo" data-src>
+              <div class="hd-gallery" data-kind="strip" style="--hd-ratio: 1">
+                <figure class="hd-photo"><img src="assets.sample/uppcoming-mark-up-arrow.webp" alt="A round badge with a U that turns into an up arrow" width="480" height="480" loading="lazy" /></figure>
+                <figure class="hd-photo"><img src="assets.sample/uppcoming-mark-film-reel.webp" alt="A film reel tucked in a pocket" width="480" height="480" loading="lazy" /></figure>
+                <figure class="hd-photo"><img src="assets.sample/uppcoming-mark-film-camera.webp" alt="The letters upp shaped into a film camera" width="480" height="480" loading="lazy" /></figure>
+                <figure class="hd-photo"><img src="assets.sample/uppcoming-mark-two-inks.webp" alt="UPP in overlapping red and teal ink" width="480" height="480" loading="lazy" /></figure>
+                <figure class="hd-photo"><img src="assets.sample/uppcoming-mark-torn-ticket.webp" alt="A torn ticket with a U on it" width="480" height="480" loading="lazy" /></figure>
+            </div>
             </div>
           </section>
 
