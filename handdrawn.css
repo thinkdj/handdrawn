@@ -640,6 +640,340 @@
 .hd-slider > input:focus-visible { outline: 0; }
 .hd-slider:has(:focus-visible) { outline: 2.5px solid var(--hd-ink); outline-offset: 4px; border-radius: 12px; }
 
+/* ---------- 8. getting around ---------- */
+/* circled is where you are: tabs, menus, page numbers, dates */
+.hd-nav, .hd-tablist { position: relative; display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin: 0; padding: 0; list-style: none; }
+.hd-nav a, .hd-tab {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-block-size: 40px;
+  padding: 0.2rem 0.7rem;
+  border: 0;
+  background: none;
+  color: var(--hd-ink);
+  font: var(--hd-hand-weight) var(--hd-size-hand)/1.2 var(--hd-hand);
+  text-decoration: none;
+  cursor: pointer;
+}
+.hd-nav a::after, .hd-tab::after { inset: -3px -8px -4px; --_art: var(--hd-circle); }
+.hd-nav a[aria-current]::after, .hd-tab[aria-selected="true"]::after { --hd-draw: 114%; }
+.hd-nav a:hover, .hd-tab:hover { text-decoration: underline 2px; text-underline-offset: 0.25em; }
+.hd-nav a:focus-visible, .hd-tab:focus-visible { outline-offset: 2px; border-radius: 10px; }
+.hd-tablist { padding-block-end: 0.85rem; }
+.hd-tablist::before { content: ""; inset: auto 0 0; block-size: 8px; mask: var(--hd-line) center / 100% 100% no-repeat; }
+.hd-panel { padding-block: 1.1rem 0; }
+.hd-panel:focus-visible { outline-offset: 4px; }
+
+/* one under another: down the side of a page, or in the phone menu */
+.hd-nav[data-down] { flex-flow: column nowrap; align-items: flex-start; gap: var(--hd-space-1); }
+
+.hd-crumbs { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; margin: 0; padding: 0; list-style: none; font: var(--hd-hand-weight) var(--hd-size-hand)/1.3 var(--hd-hand); }
+.hd-crumbs li + li::before { content: "/"; margin-inline-end: 0.6rem; color: var(--hd-faint); }
+.hd-crumbs [aria-current] { color: var(--hd-soft); }
+
+.hd-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.hd-pages a { position: relative; display: grid; place-items: center; min-inline-size: 40px; block-size: 40px; color: inherit; font: var(--hd-hand-weight) var(--hd-size-hand)/1 var(--hd-hand); text-decoration: none; }
+.hd-pages a::after { inset: -2px; --_art: var(--hd-ring-2); }
+.hd-pages a[aria-current]::after { --hd-draw: 114%; }
+.hd-pages a:not([aria-current]):hover { text-decoration: underline 2px; text-underline-offset: 0.25em; }
+.hd-pages a:focus-visible { outline-offset: 1px; border-radius: 50%; }
+
+/* data-state on each li: done, now or next */
+.hd-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; padding: 0; list-style: none; }
+.hd-steps li { position: relative; display: grid; justify-items: center; align-content: start; gap: 0.6rem; padding-inline: 0.4rem; text-align: center; font: var(--hd-hand-weight) var(--hd-size-hand)/1.25 var(--hd-hand); }
+.hd-steps li + li::before { content: ""; inset: 14px calc(50% + 28px) auto calc(-50% + 28px); block-size: 14px; mask: var(--hd-under-1) center / 100% 100% no-repeat; }
+.hd-steps li:is([data-state="now"], [data-state="next"]) + li::before { opacity: 0.35; }
+.hd-step { position: relative; isolation: isolate; display: grid; place-items: center; inline-size: 42px; block-size: 42px; }
+.hd-step::before { content: ""; inset: -4px; mask: var(--hd-ring-1) center / 100% 100% no-repeat; }
+.hd-step::after { inset: -3px; z-index: -1; --_art: var(--hd-disc); }
+[data-state="done"] > .hd-step { color: var(--hd-on-ink); }
+[data-state="done"] > .hd-step::after { --hd-draw: 114%; }
+[data-state="next"] { color: var(--hd-soft); }
+[data-state="next"] > .hd-step::before { opacity: 0.45; }
+@media (max-width: 640px) {
+  .hd-steps { grid-auto-flow: row; gap: 1.3rem; }
+  .hd-steps li { grid-template-columns: 42px 1fr; justify-items: start; align-items: center; text-align: start; }
+  .hd-steps li + li::before { inset: -1.3rem auto auto 21px; inline-size: 8px; block-size: 1.1rem; mask-image: var(--hd-line-down); }
+}
+
+.hd-fold { position: relative; interpolate-size: allow-keywords; }
+.hd-fold::before { content: ""; inset: auto 0 -4px; block-size: 8px; opacity: 0.6; mask: var(--hd-line) center / 100% 100% no-repeat; }
+.hd-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--hd-space-4); padding: 0.85rem 0.2rem; font: var(--hd-hand-weight) var(--hd-size-hand)/1.3 var(--hd-hand); list-style: none; cursor: pointer; }
+.hd-fold > summary::-webkit-details-marker { display: none; }
+.hd-fold > summary:hover { text-decoration: underline 2px; text-underline-offset: 0.25em; }
+.hd-fold > summary:focus-visible { outline-offset: 0; }
+.hd-fold > summary > .hd-icon:last-child { transition: rotate var(--hd-quick); }
+.hd-fold[open] > summary > .hd-icon:last-child { rotate: 180deg; }
+.hd-fold > :not(summary) { padding: 0 0.2rem 1.1rem; }
+.hd-fold::details-content { block-size: 0; overflow: clip; overflow-clip-margin: 12px; transition: block-size 0.25s ease-out, content-visibility 0.25s allow-discrete; }
+.hd-fold[open]::details-content { block-size: auto; }
+
+/* what happened, and when. Filled in has happened, a ring with a dot is now, and dashes lead to what's next */
+.hd-timeline { display: grid; grid-template-columns: max-content 22px minmax(0, 1fr); column-gap: var(--hd-space-4); margin: 0; padding: 0; list-style: none; }
+.hd-timeline > li { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; padding-block-end: var(--hd-space-6); }
+.hd-timeline > li:last-child { padding-block-end: 0; }
+.hd-timeline > li > :first-child { grid-column: 1; text-align: end; font: var(--hd-hand-weight) var(--hd-size-hand)/1.4 var(--hd-hand); font-variant-numeric: tabular-nums; }
+.hd-timeline > li > :nth-child(2) { display: grid; grid-column: 3; gap: var(--hd-space-2); min-inline-size: 0; }
+.hd-timeline > li::before { content: ""; position: relative; grid-area: 1 / 2; inline-size: 22px; block-size: 22px; margin-block-start: 1px; mask: var(--hd-dot) center / 100% 100% no-repeat, var(--hd-disc) center / 86% 86% no-repeat; }
+.hd-timeline > li:not(:last-child)::after { content: ""; grid-column: 2; inset: 29px auto 4px 5px; inline-size: 12px; mask: var(--hd-line-down) center / 8px 100% no-repeat; }
+.hd-timeline > li[data-state="now"]::before { background: var(--hd-red); mask: var(--hd-dot) center / 100% 100% no-repeat, var(--hd-disc) center / 50% 50% no-repeat; }
+.hd-timeline > li[data-state="next"] { color: var(--hd-soft); }
+.hd-timeline > li[data-state="next"]::before { background: var(--hd-soft); mask: var(--hd-dot) center / 100% 100% no-repeat; }
+.hd-timeline > li:has(+ [data-state="next"])::after { background: var(--hd-soft); mask: var(--hd-dashed-down-1) 0 0 / 12px 120px repeat-y; }
+@media (max-width: 640px) {
+  .hd-timeline { grid-template-columns: 22px minmax(0, 1fr); }
+  .hd-timeline > li > :first-child { grid-area: 1 / 2; text-align: start; }
+  .hd-timeline > li > :nth-child(2) { grid-area: 2 / 2; margin-block-start: var(--hd-space-1); }
+  .hd-timeline > li::before { grid-area: 1 / 1; }
+  .hd-timeline > li:not(:last-child)::after { grid-column: 1; }
+}
+
+/* the top of a page: a name, a nav, and whatever goes at the end. Too narrow for the nav, it folds into a button that opens it at the side.
+ * It goes by its own width, not the window's */
+.hd-top { container: hd-top / inline-size; position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hd-space-2) var(--hd-space-3); padding-block: var(--hd-space-3) 1.1rem; }
+.hd-top::before { content: ""; inset: auto 0 0; block-size: 8px; mask: var(--hd-line) center / 100% 100% no-repeat; }
+.hd-top[data-stick] { position: sticky; z-index: 20; inset-block-start: 0; background: var(--hd-paper); }
+.hd-brand { display: inline-flex; align-items: center; gap: 0.65rem; min-block-size: 44px; color: inherit; font: 800 1.4rem/1 var(--hd-head); text-decoration: none; }
+.hd-brand > img { inline-size: 34px; block-size: 34px; border-radius: 8px; }
+.hd-top > .hd-row { flex-wrap: nowrap; gap: var(--hd-space-3); min-inline-size: 0; }
+/* one line, always. When it's tight, a button's words wrap before the name or the menu gives any room up */
+.hd-js .hd-top { flex-wrap: nowrap; }
+.hd-top > .hd-brand { flex: none; }
+.hd-top > .hd-row > .hd-btn { min-inline-size: 0; }
+[data-hd-burger] { display: none; }
+@container hd-top (max-width: 44rem) {
+  .hd-js .hd-top > nav { display: none; }
+  .hd-js [data-hd-burger] { display: inline-grid; }
+}
+.hd-ways.hd-nav { gap: var(--hd-space-2); }
+.hd-ways.hd-nav a { min-block-size: 48px; padding-inline: var(--hd-space-4); font-size: var(--hd-size-4); }
+/* the first Tab on a page: <a class="hd-btn hd-skip" href="#main">. It's out of sight until then */
+.hd-skip:not(:focus) { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-block-size: 0; min-inline-size: 0; padding: 0; overflow: hidden; white-space: nowrap; }
+.hd-skip:focus { position: fixed; z-index: 40; inset: 14px auto auto 14px; }
+
+/* the bottom of a page: a few columns, and one last line under them */
+.hd-foot { position: relative; display: grid; gap: var(--hd-space-6) var(--hd-space-7); padding-block: var(--hd-space-6); }
+.hd-foot::before { content: ""; inset: -4px 0 auto; block-size: 8px; mask: var(--hd-line) center / 100% 100% no-repeat; }
+.hd-foot-cols { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--hd-space-6) var(--hd-space-7); }
+.hd-foot-cols > :first-child:not(nav) { grid-column: span 2; }
+.hd-foot-cols :is(h2, h3, h4) { margin: 0 0 var(--hd-space-3); font: var(--hd-hand-weight) var(--hd-size-3)/1.25 var(--hd-hand); }
+.hd-foot-cols ul { display: grid; gap: var(--hd-space-2); margin: 0; padding: 0; list-style: none; }
+.hd-foot-cols li a { display: inline-block; padding-block: 0.15rem; color: inherit; text-decoration: none; }
+.hd-foot-cols li a:hover { text-decoration: underline 2px; text-underline-offset: 0.25em; }
+.hd-foot-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hd-space-3) var(--hd-space-5); color: var(--hd-soft); }
+@media (max-width: 480px) { .hd-foot-cols > :first-child:not(nav) { grid-column: 1 / -1; } }
+
+/* ---------- 9. things that open ---------- */
+.hd-menu, .hd-dialog, .hd-toast { border: 0; background: var(--hd-paper); color: var(--hd-ink); overflow: visible; }
+.hd-menu { position: fixed; inset: auto; margin: 0; min-inline-size: 13rem; padding: var(--hd-space-2); }
+.hd-menu:not(:popover-open) { display: none; }
+.hd-menu > hr { margin-block: 0.3rem; }
+.hd-menu-item { position: relative; isolation: isolate; display: flex; align-items: center; gap: 0.7rem; inline-size: 100%; min-block-size: 42px; padding: 0.3rem 0.8rem; border: 0; background: none; color: var(--hd-ink); font: var(--hd-hand-weight) var(--hd-size-hand)/1.2 var(--hd-hand); text-align: start; text-decoration: none; cursor: pointer; }
+.hd-menu-item > kbd { margin-inline-start: auto; }
+.hd-menu-item::after { inset: 0; z-index: -1; opacity: 0.5; --_art: var(--hd-press-1); --_size: 128px; --_repeat: repeat; }
+.hd-menu-item:is(:hover, :focus-visible)::after { --hd-draw: 114%; }
+.hd-menu-item:focus-visible { outline-offset: -2px; }
+
+/* a scrap of paper for anything that isn't a menu: a few fields, a note, a look at where a link goes */
+.hd-pop { position: fixed; inset: auto; inline-size: max-content; max-inline-size: min(23rem, 100vw - 40px); margin: 0; padding: 1.1rem 1.25rem; border: 0; background: var(--hd-paper); color: var(--hd-ink); font: 400 var(--hd-size-2)/1.6 var(--hd-text); overflow: visible; }
+.hd-pop:popover-open { display: grid; gap: var(--hd-space-3); }
+.hd-pop > img { display: block; inline-size: 100%; block-size: auto; }
+/* what a field can be. The line you're on is shaded, and a tick is what you've picked */
+.hd-options-list { max-block-size: 16.5rem; overflow: auto; overscroll-behavior: contain; }
+.hd-options .hd-menu-item > span { flex: 1; min-inline-size: 0; }
+.hd-options .hd-menu-item small { color: var(--hd-soft); font: 400 var(--hd-size-0)/1.3 var(--hd-text); }
+.hd-options .hd-menu-item:not([aria-selected="true"]) > .hd-icon { visibility: hidden; }
+.hd-options .hd-menu-item:not(.is-at)::after { --hd-draw: 0%; }
+.hd-options .hd-menu-item.is-at::after { --hd-draw: 114%; }
+.hd-options .hd-hint { margin: 0; padding: 0.55rem 0.8rem; }
+
+.hd-tip { position: relative; display: inline-flex; }
+.hd-tip > [role="tooltip"] {
+  position: absolute;
+  z-index: 30;
+  inset: auto auto calc(100% + 12px) 50%;
+  inline-size: max-content;
+  max-inline-size: 15rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 9px 5px 11px 6px / 6px 10px 5px 9px;
+  background: var(--hd-ink);
+  color: var(--hd-on-ink);
+  font: var(--hd-hand-weight) 0.95em/1.3 var(--hd-hand);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  translate: -50% 4px;
+  rotate: -1.2deg;
+  transition: opacity 0.12s, translate 0.12s, visibility 0.12s;
+}
+.hd-tip:is(:hover, :focus-within):not(.is-off) > [role="tooltip"] { opacity: 1; visibility: visible; translate: -50% 0; }
+
+.hd-dialog { inline-size: min(34rem, 100vw - 3rem); max-inline-size: none; max-block-size: none; margin: auto; padding: 0; }
+/* the page goes faint, as if under thin plain paper */
+.hd-dialog::backdrop { background: color-mix(in srgb, var(--hd-paper, #fff) 88%, transparent); backdrop-filter: blur(1.5px); }
+/* and shaded over from edge to edge, pressing harder and softer in swaths the way a hand does. The dialog is the part left white.
+ * --_t, --_r, --_b and --_l: how far the shading reaches past each side of the dialog, which is always past the edge of the screen */
+.hd-dialog::after {
+  --_t: 50vh;
+  --_r: 50vw;
+  --_b: 50vh;
+  --_l: 50vw;
+  --hd-draw: 114%;
+  inset: calc(-1 * var(--_t)) calc(-1 * var(--_r)) calc(-1 * var(--_b)) calc(-1 * var(--_l));
+  opacity: 0.8;
+  translate: none;
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--_l) var(--_t), calc(100% - var(--_r)) var(--_t), calc(100% - var(--_r)) calc(100% - var(--_b)), var(--_l) calc(100% - var(--_b)), var(--_l) var(--_t));
+  mask-image: var(--hd-press-1), repeating-linear-gradient(98deg, #000 0, rgb(0 0 0 / 0.58) 150px, rgb(0 0 0 / 0.92) 270px, rgb(0 0 0 / 0.66) 430px, #000 590px), linear-gradient(115deg, #000 calc(var(--hd-draw) - 14%), transparent var(--hd-draw));
+  mask-size: 128px, 100% 100%, 100% 100%;
+  mask-composite: intersect;
+}
+.hd-dialog[data-side]::after { --_t: 4rem; --_b: 4rem; --_l: 100vw; }
+.hd-dialog[data-side="left"]::after { --_l: 50vw; --_r: 100vw; }
+/* the page behind it stays where it is. The scrollbar goes, so its width (from handdrawn.js) is put back as space and nothing jumps */
+:root:has(.hd-dialog:modal) { overflow: hidden; }
+:root:has(.hd-dialog:modal) > body { padding-inline-end: var(--hd-bar, 0px); }
+.hd-dialog-body { display: grid; gap: 1.1rem; max-block-size: min(80dvh, 46rem); overflow: auto; overscroll-behavior: contain; padding: 1.8rem; }
+.hd-dialog-end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hd-space-4); padding: 0.5rem 0.4rem 0.4rem 0; }
+.hd-dialog > .hd-ring { position: absolute; z-index: 1; inset: -16px -14px auto auto; background: var(--hd-paper); }
+.hd-dialog[data-side] { inline-size: min(24rem, 100vw - 3rem); block-size: calc(100dvh - 3rem); margin: 1.5rem 1.8rem 1.5rem auto; }
+.hd-dialog[data-side] > .hd-dialog-body { max-block-size: 100%; }
+.hd-dialog[data-side="left"] { margin: 1.5rem auto 1.5rem 1.8rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .hd-menu, .hd-pop { transition: opacity 0.16s, translate 0.16s; }
+  /* straight into the sketch: the shading is drawn in and nothing else moves. It's part of the dialog, so moving that would move it all */
+  .hd-dialog, .hd-dialog::backdrop { opacity: 0; transition: opacity 0.14s, display 0.14s allow-discrete, overlay 0.14s allow-discrete; }
+  .hd-dialog[open], .hd-dialog[open]::backdrop { opacity: 1; }
+  .hd-dialog[open]::after { transition: --hd-draw 0.5s ease-out; }
+  @starting-style {
+    .hd-dialog[open], .hd-dialog[open]::backdrop { opacity: 0; }
+    .hd-dialog[open]::after { --hd-draw: 12%; }
+    .hd-menu:popover-open, .hd-pop:popover-open { opacity: 0; translate: 0 -6px; }
+  }
+}
+
+.hd-toasts { position: fixed; inset: auto 1.8rem 1.8rem auto; display: grid; gap: 1.3rem; inline-size: min(22rem, 100vw - 3.4rem); margin: 0; padding: 0; border: 0; background: none; overflow: visible; }
+.hd-toast { position: relative; display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.6rem 0.7rem 1rem; font: var(--hd-hand-weight) var(--hd-size-hand)/1.3 var(--hd-hand); animation: hd-land 0.22s ease-out; }
+.hd-toast > span { flex: 1; }
+@keyframes hd-land { from { opacity: 0; translate: 0 16px; rotate: 1.6deg; } }
+
+/* ---------- 10. telling ---------- */
+/* a swatch and a word: the harder it's shaded, the further along it is */
+.hd-status { display: inline-flex; align-items: center; gap: 0.5em; font: var(--hd-hand-weight) 0.95em/1.2 var(--hd-hand); white-space: nowrap; position: relative; padding-inline-start: 1.9em; }
+.hd-status::before, .hd-status::after { inset: calc(50% - 0.5em) auto auto 0; inline-size: 1.4em; block-size: 1em; border-radius: 3px 5px 3px 6px; }
+.hd-status::before { content: ""; background: none; border: 1.8px solid var(--hd-ink); }
+.hd-status[data-press]:not([data-press="0"])::after { content: ""; mask: var(--_press) 0 0 / 96px; }
+/* the colours that mean something colour the word too. Chart colours don't: they're for shapes, and the words stay easy to read */
+.hd-status:is([data-tone="red"], [data-tone="amber"], [data-tone="blue"], [data-tone="green"]) { color: var(--hd-ink); }
+
+.hd-chip { display: inline-flex; align-items: center; gap: 0.35em; min-block-size: 30px; padding: 0.1em 0.75em; border: 1.7px solid var(--hd-ink); border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px; font: var(--hd-hand-weight) 0.95em/1.2 var(--hd-hand); }
+.hd-chip > button { display: inline-grid; place-items: center; min-inline-size: 24px; min-block-size: 24px; margin-inline-end: -0.4em; padding: 0; border: 0; background: none; color: inherit; font-size: 0.8em; cursor: pointer; }
+.hd-chip > button:focus-visible { outline-offset: 0; }
+.hd-count { display: inline-grid; place-items: center; min-inline-size: 1.7em; block-size: 1.7em; padding-inline: 0.45em; border-radius: 0.9em 0.7em 1em 0.8em; background: var(--hd-ink); color: var(--hd-on-ink); font: var(--hd-hand-weight) 0.85em/1 var(--hd-hand); }
+
+.hd-note { position: relative; display: grid; gap: var(--hd-space-1); padding: 0.5rem 0 0.5rem 2.1rem; color: var(--hd-ink); }
+.hd-note::before { content: ""; inset: 0 auto 0 0; inline-size: 18px; mask: var(--hd-brace) center / 100% 100% no-repeat; }
+.hd-note > strong { font: var(--hd-hand-weight) var(--hd-size-3)/1.25 var(--hd-hand); }
+
+.hd-progress { position: relative; display: block; block-size: 24px; --v: 0; }
+.hd-progress::before { content: ""; inset: -1px -3px; mask: var(--hd-meter) center / 100% 100% no-repeat; }
+.hd-progress::after { content: ""; inset: 4px 3px 4px 2px; mask: var(--hd-press-3) 0 0 / 128px; clip-path: inset(0 calc(100% * (1 - var(--v))) 0 0); transition: clip-path 0.5s ease-out; }
+.hd-meta { display: flex; justify-content: space-between; gap: var(--hd-space-4); font: var(--hd-hand-weight) var(--hd-size-hand)/1.3 var(--hd-hand); font-variant-numeric: tabular-nums; }
+
+/* what's coming, being written out by hand: a pencil does a line, then the next, and they're rubbed out to go again.
+ * The taller it is the bigger the writing. data-kind="picture" is a box with a cross through it, "round" is a ring */
+.hd-skeleton { position: relative; display: block; min-block-size: 1.6rem; }
+.hd-skeleton::before {
+  --hd-draw: 114%;
+  --hd-gone: 0%;
+  --_art: var(--hd-scrawl-1);
+  content: "";
+  inset: 0;
+  background: var(--hd-faint);
+  mask-image: var(--_art), linear-gradient(100deg, #000 calc(var(--hd-draw) - 14%), transparent var(--hd-draw)), linear-gradient(100deg, transparent calc(var(--hd-gone) - 14%), #000 var(--hd-gone));
+  mask-size: var(--_size, auto 100%), 100% 100%, 100% 100%;
+  mask-repeat: repeat-x, no-repeat, no-repeat;
+  mask-composite: intersect;
+  animation: hd-write 4.4s linear var(--_wait, 0s) infinite backwards;
+}
+.hd-skeleton:nth-child(even)::before { --_art: var(--hd-scrawl-2); }
+.hd-skeleton[data-kind]::before { --_art: var(--hd-picture); --_size: 100% 100%; animation: none; } /* it holds still. Only the writing moves */
+.hd-skeleton[data-kind="round"]::before { --_art: var(--hd-ring-1); }
+/* the pencil: it's only there while its line is being written */
+.hd-skeleton:not([data-kind])::after {
+  content: "";
+  inset: auto auto 14% 0;
+  inline-size: 1.7rem;
+  block-size: 1.7rem;
+  opacity: 0;
+  mask: var(--hd-icons) var(--hd-pencil-at) / 800% 800% no-repeat;
+  animation: hd-pencil 4.4s linear var(--_wait, 0s) infinite, hd-jot 0.17s steps(2) infinite alternate;
+}
+.hd-skeleton:nth-child(2) { --_wait: 0.75s; }
+.hd-skeleton:nth-child(3) { --_wait: 1.5s; }
+.hd-skeleton:nth-child(4) { --_wait: 2.25s; }
+.hd-skeleton:nth-child(n + 5) { --_wait: 3s; }
+@keyframes hd-write { 0% { --hd-draw: 0%; } 17% { --hd-draw: 114%; } 76% { --hd-draw: 114%; --hd-gone: 0%; } 90%, 100% { --hd-draw: 114%; --hd-gone: 114%; } }
+@keyframes hd-pencil { 0% { inset-inline-start: 0; opacity: 1; } 17% { inset-inline-start: 100%; opacity: 1; } 17.1%, 100% { inset-inline-start: 100%; opacity: 0; } }
+@keyframes hd-jot { from { translate: -14% 0; } to { translate: -8% -14%; } }
+
+.hd-empty { position: relative; display: grid; justify-items: center; gap: 0.6rem; padding: 2.4rem 1.4rem; text-align: center; }
+.hd-empty::before { background: var(--hd-faint); }
+.hd-empty > .hd-icon { font-size: 2.2rem; }
+
+.hd-stamp { position: relative; display: inline-grid; place-items: center; min-inline-size: 9rem; padding: 0.85rem 1.5rem; color: var(--hd-ink); font: 800 1.45rem/1 var(--hd-head); letter-spacing: 0.02em; rotate: -7deg; }
+.hd-stamp::before { content: ""; inset: 0; mask: var(--hd-stamp) center / 100% 100% no-repeat; }
+
+/* ---------- 11. boxes: things that hold ---------- */
+.hd-box, .hd-card { position: relative; background: var(--hd-paper); color: var(--hd-ink); min-block-size: 36px; }
+.hd-card { display: grid; align-content: start; gap: 0.7rem; padding: var(--hd-space-5); }
+/* a card turned to the other side brings some of its own paper, or its corners would be drawn in white on white */
+.hd-card[data-hd-paper], .hd-box[data-hd-paper] { box-shadow: 0 0 0 11px var(--hd-paper); }
+.hd-card[data-tilt="left"] { rotate: -1.4deg; }
+.hd-card[data-tilt="right"] { rotate: 1.2deg; }
+/* striped paper tape, torn at both ends. It lies half on the box and half on the page, and the box's edge only just shows through.
+ * data-end sticks it across the far corner instead */
+.hd-tape { position: absolute; z-index: 1; inset: -19px auto auto calc(50% - 60px); inline-size: 120px; block-size: 36px; rotate: -3deg; pointer-events: none; }
+.hd-tape::before, .hd-tape::after { content: ""; position: absolute; inset: 0; background: var(--hd-paper); opacity: 0.84; mask: var(--hd-tape-in) center / 100% 100% no-repeat; }
+.hd-tape::after { background: var(--hd-ink); opacity: 0.78; mask-image: var(--hd-tape); }
+.hd-tape[data-end] { inset: -14px -53px auto auto; rotate: 38deg; }
+
+.hd-table { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.hd-table caption { padding-block-end: 0.6rem; text-align: start; font: var(--hd-hand-weight) var(--hd-size-3)/1.3 var(--hd-hand); }
+.hd-table :is(th, td) { padding: 0.72rem 0.9rem 0.72rem 0.2rem; text-align: start; vertical-align: top; }
+.hd-table th { font: var(--hd-hand-weight) var(--hd-size-hand)/1.35 var(--hd-hand); }
+.hd-table :is(th, td)[data-number] { text-align: end; }
+.hd-table tr { position: relative; }
+.hd-table tr::after { content: ""; inset: auto 0 -4px; block-size: 8px; opacity: 0.5; mask: var(--hd-line) center / 100% 100% no-repeat; }
+.hd-table thead tr::after { opacity: 1; }
+.hd-table tbody tr:last-child::after { content: none; }
+.hd-table tbody tr:hover { background: color-mix(in srgb, var(--hd-ink) 5%, transparent); }
+.hd-scroll { overflow-x: auto; }
+
+.hd-list { display: grid; gap: var(--hd-space-2); margin: 0; padding: 0; list-style: none; }
+.hd-list li { position: relative; padding-inline-start: 1.8rem; }
+.hd-list li::before { content: ""; inset: 0.1em auto auto -0.2rem; inline-size: 1.5em; block-size: 1.5em; mask: var(--hd-dash) center / 100% 100% no-repeat; }
+
+/* on an <ol> it counts */
+ol.hd-list { padding-inline-start: 1.7rem; list-style: decimal; }
+ol.hd-list > li { padding-inline-start: 0.1rem; }
+ol.hd-list > li::before { content: none; }
+ol.hd-list > li::marker { font-family: var(--hd-hand); font-size: var(--hd-size-hand); font-weight: var(--hd-hand-weight); }
+
+.hd-quote { position: relative; margin: 0; padding-inline-start: 2.4rem; font: 500 var(--hd-size-3)/1.45 var(--hd-head); }
+.hd-quote::before { content: ""; inset: 0 auto 0 0; inline-size: 20px; mask: var(--hd-brace) center / 100% 100% no-repeat; }
+.hd-quote footer { margin-block-start: 0.6rem; color: var(--hd-soft); font: 400 var(--hd-size-1)/1.4 var(--hd-text); }
+
+.hd-code { font: 500 0.9em/1.5 var(--hd-mono); }
+.hd-pre { margin: 0; padding: 0; overflow: auto; font: 500 0.84rem/1.7 var(--hd-mono); tab-size: 2; }
+.hd-kbd { display: inline-block; min-inline-size: 1.9em; padding: 0.12em 0.5em; border: 1.7px solid var(--hd-ink); border-block-end-width: 3.4px; border-radius: 6px 4px 7px 5px; font: 500 0.8em/1.4 var(--hd-mono); text-align: center; white-space: nowrap; }
+
+.hd-avatar { position: relative; display: inline-grid; flex: none; place-items: center; inline-size: 52px; block-size: 52px; font: var(--hd-hand-weight) 1.15rem/1 var(--hd-hand); }
+.hd-avatar::before { content: ""; z-index: 1; inset: -5px; mask: var(--hd-ring-3) center / 100% 100% no-repeat; }
+.hd-avatar > img { inline-size: 100%; block-size: 100%; border-radius: 50%; object-fit: cover; }
+
 /* ---------- 16. turning the sheet over: the other side spills out of the button like ink ---------- */
 /* <button class="hd-ring" data-hd-turn><i class="hd-sky"></i></button>. The moon by day and the sun by night, since that's what you'd get.
  * One sets as the other rises. Point at it and the sun's rays turn, or the moon rocks and its stars twinkle */
