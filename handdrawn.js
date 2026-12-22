@@ -13,6 +13,9 @@
  *   data-hd-check           on a <form>: what needs fixing is listed at the top, and it isn't sent until that's done
  *   data-hd-count="id"      how much room is left in that field: its maxlength, or data-hd-max if going over is allowed for now
  *   data-hd-reveal          a button beside a password that shows it
+ *   data-hd-chart="line"    on a .hd-chart round a table: draw it. "columns" stacks the series, so nothing in it can be below zero.
+ *                           data-hd-unit names the scale, and --hd-tall sets the height. Cells can say ₹4,200, 12% or 4.2K. For
+ *                           anything else, such as 1.200,50 or 3 lakh, put the plain number in the cell's data-value
  *   data-hd-draw            the mark is drawn when it scrolls into view
  *   data-hd-turn            a button that turns the sheet over, day and night. Fires "hd:turn" on the document
  *   data-hd-copy="id"       copies that element's text
@@ -550,6 +553,157 @@
     say();
   }
 
+  // ---------- charts, from the table they're about ----------
+  var SVG = "http://www.w3.org/2000/svg";
+  // series differ by dash and by mark first, then by colour
+  var DASHES = ["", "11 7", "2 7", "15 6 2 6", "6 5", "20 8"], SHADES = [3, 2, 1, 4, 2, 3];
+  function svg(tag, attrs, kids) { var el = doc.createElementNS(SVG, tag); Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); }); (kids || []).forEach(function (k) { el.append(k); }); return el; }
+  function dot(n, x, y) {
+    var r = 5.2, d = [null, "M-r -r L r -r L r r L -r r Z", "M0 -s L s r L -s r Z", "M0 -s L s 0 L0 s L-s 0 Z", "M-s -t L s -t L 0 s Z", "M-s -t L s -t L s t L -s t Z"][n % 6];
+    var paint = { fill: "currentColor", stroke: "var(--hd-paper)", "stroke-width": 2, "paint-order": "stroke" };
+    if (!d) { paint.cx = x; paint.cy = y; paint.r = r + 0.4; return svg("circle", paint); }
+    paint.d = d.replace(/s/g, 6.6).replace(/t/g, 3.2).replace(/r/g, r);
+    paint.transform = "translate(" + x + " " + y + ")";
+    return svg("path", paint);
+  }
+  function key(one, kind) {
+    if (kind === "columns") return make("i", { class: "hd-status", "data-tone": one.tone, "data-press": one.press, "aria-hidden": "true" });
+    var line = svg("path", { d: "M2 7 L32 7", "stroke-width": 3 });
+    if (one.dash) line.setAttribute("stroke-dasharray", one.dash);
+    return svg("svg", { class: "hd-svg", viewBox: "0 0 34 14", "aria-hidden": "true" }, [svg("g", { "data-tone": one.tone }, [line, dot(one.i, 17, 7)])]);
+  }
+  function chart(fig) {
+    var table = fig.querySelector("table"), kind = fig.dataset.hdChart === "columns" ? "columns" : "line", data, at = -1, wide = 0;
+    if (!table) return;
+    var title = table.caption ? table.caption.textContent.trim() : "", caption = fig.querySelector("figcaption");
+    var y = make("div", { class: "hd-plot-y", "aria-hidden": "true" }), x = make("div", { class: "hd-plot-x", "aria-hidden": "true" }), ends = make("div", { class: "hd-plot-ends", "aria-hidden": "true" });
+    var ink = make("div", { class: "hd-plot-ink", "aria-hidden": "true" }), tip = make("div", { class: "hd-plot-tip", "aria-hidden": "true", hidden: "" }), guide = make("i", { class: "hd-line", "data-down": "", hidden: "" }), says = make("span", { class: "hd-sr", role: "status" });
+    var area = make("div", { class: "hd-plot-in", tabindex: "0", role: "group", "aria-label": (title ? title + ". " : "") + "Chart. Arrow keys read it out, and the numbers are in the table under it" });
+    var plot = make("div", { class: "hd-plot", "data-hd-draw": "" }, [y, area, ends, x]), legend = make("ul", { class: "hd-legend" });
+    var fold = make("details", { class: "hd-fold" }, [make("summary", {}, ["The numbers", icon("down")]), make("div", { class: "hd-scroll" })]);
+    var top = [];
+    if (title) top.push(make("strong", { class: "hd-h4", "aria-hidden": "true" }, [title]));
+    top.push(legend);
+    if (fig.dataset.hdUnit) top.push(make("span", { class: "hd-plot-unit", "aria-hidden": "true" }, [fig.dataset.hdUnit]));
+    var spot = table.closest(".hd-scroll") || table;
+    spot.replaceWith(fold);
+    fold.lastChild.append(table);
+    fold.before.apply(fold, top.concat(plot));
+    if (caption) fold.before(caption);
+
+    // the first number in the cell, whatever is written round it. "Rs. 4,200" is 4200, "-₹500" is -500 and "4.2K" is 4200
+    function number(cell) {
+      var m = cell && /(-?)[^\d\s-]{0,4}?\s?(\d[\d,]*(?:\.\d+)?|\.\d+)([KMB]\b|k\b)?/.exec((cell.dataset.value || cell.textContent).replace(/\u2212/g, "-"));
+      return m ? (m[1] ? -1 : 1) * m[2].replace(/,/g, "") * ({ K: 1e3, k: 1e3, M: 1e6, B: 1e9 }[m[3]] || 1) : null;
+    }
+    function read() {
+      var head = [].slice.call(table.tHead.rows[table.tHead.rows.length - 1].cells, 1), rows = [].slice.call(table.tBodies[0].rows), sample = rows.length && rows[0].cells[1] ? rows[0].cells[1].textContent.trim() : "";
+      data = {
+        labels: rows.map(function (r) { return r.cells[0].textContent.trim(); }),
+        cells: rows.map(function (r) { return [].slice.call(r.cells, 1).map(function (c) { return c.textContent.trim() || "none"; }); }),
+        before: (/^[-\u2212]?((?:[^\d\s.\u2212-][^\d\s\u2212-]*\s?)?)(?=\.?\d)/.exec(sample) || ["", ""])[1], after: (/%$/.exec(sample) || [""])[0], // ₹ and % go on the scale too
+        series: head.map(function (h, i) { return { i: i, name: h.textContent.trim(), tone: h.dataset.tone || (i < 6 ? String(i + 1) : ""), dash: DASHES[i % 6], press: SHADES[i % 6], values: rows.map(function (r) { return number(r.cells[i + 1]); }) }; })
+      };
+    }
+    // round numbers, about four of them, always from zero
+    function scale() {
+      var hi = 0, lo = 0, whole = true;
+      data.labels.forEach(function (_, i) {
+        var sum = 0;
+        data.series.forEach(function (one) {
+          var v = one.values[i];
+          if (v === null) return;
+          if (v % 1) whole = false;
+          if (kind === "columns") sum += Math.max(0, v); else { hi = Math.max(hi, v); lo = Math.min(lo, v); }
+        });
+        hi = Math.max(hi, sum);
+      });
+      if (hi === lo) hi = 1;
+      var rough = (hi - lo) / 4, ten = Math.pow(10, Math.floor(Math.log10(rough))), step = [1, 2, 5, 10].map(function (n) { return n * ten; }).filter(function (n) { return n >= rough * 0.999; })[0];
+      if (whole) step = Math.max(1, step);
+      var first = Math.floor(lo / step + 1e-9), last = Math.ceil(hi / step - 1e-9), ticks = [];
+      for (var i = first; i <= last; i++) ticks.push(+(i * step).toPrecision(12));
+      return { lo: first * step, hi: last * step, ticks: ticks };
+    }
+    function draw() {
+      var n = data.labels.length, W = area.clientWidth, H = area.clientHeight, s = scale(), big = s.hi >= 1e4 || s.lo <= -1e4;
+      if (!W || !n) return;
+      var say = new Intl.NumberFormat(lang, big ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 6 });
+      function up(v) { return (s.hi - v) / (s.hi - s.lo); }
+      function across(i) { return (i + 0.5) / n; }
+      y.replaceChildren.apply(y, s.ticks.map(function (t) { return make("span", { style: "--at: " + up(t) }, [(t < 0 ? "\u2212" : "") + data.before + say.format(Math.abs(t)) + data.after]); }));
+      all(".hd-line:not([data-down])", area).forEach(function (l) { l.remove(); });
+      s.ticks.forEach(function (t) { var line = make("i", { class: "hd-line", style: "--at: " + up(t) }); if (!t) line.dataset.base = ""; area.prepend(line); });
+
+      // names at the ends of the lines when they sit well apart, or else a legend
+      var last = data.series.map(function (one) { for (var i = n - 1; i >= 0; i--) if (one.values[i] !== null) return i === n - 1 ? up(one.values[i]) * H : null; return null; });
+      var sorted = last.slice().sort(function (a, b) { return a - b; });
+      var named = kind === "line" && data.series.length > 1 && data.series.length < 5 && fig.clientWidth > 420 && last.indexOf(null) < 0 && sorted.every(function (v, i) { return !i || v - sorted[i - 1] > 21; });
+      ends.replaceChildren.apply(ends, named ? data.series.map(function (one, i) { return make("span", { style: "--at: " + last[i] / H }, [one.name]); }) : []);
+      ends.hidden = !named;
+      legend.hidden = named || data.series.length < 2;
+      legend.style.display = legend.hidden ? "none" : "";
+      legend.replaceChildren.apply(legend, data.series.map(function (one) { return kind === "columns" ? make("li", { class: "hd-status", "data-tone": one.tone, "data-press": one.press }, [one.name]) : make("li", { class: "hd-key" }, [key(one, kind), one.name]); }));
+      W = area.clientWidth; // the names may have taken some of it
+
+      if (kind === "columns") {
+        ink.replaceChildren.apply(ink, data.labels.map(function (_, i) {
+          return make("span", { class: "hd-column", style: "--at: " + across(i) + "; --_w: " + Math.min(38, Math.max(6, (W / n) * 0.62)) + "px" }, [make("span", { class: "hd-pile" }, data.series.filter(function (one) { return one.values[i] > 0; }).map(function (one) {
+            return make("i", { "data-tone": one.tone, "data-press": one.press, style: "--v: " + one.values[i] / s.hi });
+          }))]);
+        }));
+      } else {
+        ink.replaceChildren(svg("svg", { class: "hd-svg", viewBox: "0 0 " + W + " " + H }, data.series.map(function (one) {
+          var d = "", pen = false, before, marks = [];
+          one.values.forEach(function (v, i) {
+            if (v === null) { pen = false; return; } // a gap where there's no number
+            var px = +(across(i) * W).toFixed(1), py = +(up(v) * H).toFixed(1), stray = Math.sin((i + 1) * 12.9 + one.i * 7.3) * 1.6; // a hand's line isn't quite straight, but it goes through every point
+            d += pen ? " Q" + ((before[0] + px) / 2 + stray).toFixed(1) + " " + ((before[1] + py) / 2 - stray).toFixed(1) + " " + px + " " + py : " M" + px + " " + py;
+            if (n <= 12 || i === n - 1 || (!pen && one.values[i + 1] == null)) marks.push(dot(one.i, px, py));
+            before = [px, py];
+            pen = true;
+          });
+          var line = svg("path", { d: d || "M0 0", "stroke-width": 3 });
+          if (one.dash) line.setAttribute("stroke-dasharray", one.dash);
+          return svg("g", { "data-tone": one.tone }, [line].concat(marks));
+        })));
+      }
+
+      // as many of the words along the bottom as fit, counting back from the last
+      x.replaceChildren.apply(x, data.labels.map(function (l) { return make("span", {}, [l]); }));
+      var most = Math.max.apply(null, all("span", x).map(function (l) { return l.offsetWidth; })), every = Math.max(1, Math.ceil((most + 12) / (W / n)));
+      all("span", x).forEach(function (l, i) { l.hidden = (n - 1 - i) % every !== 0; });
+      if (at >= 0) point(Math.min(at, n - 1));
+    }
+    function point(i, aloud) {
+      at = i;
+      tip.hidden = guide.hidden = i < 0;
+      if (i < 0) { says.textContent = ""; return; }
+      var spot = (i + 0.5) / data.labels.length, W = area.clientWidth;
+      guide.style.setProperty("--at", spot);
+      tip.replaceChildren.apply(tip, [make("strong", {}, [data.labels[i]])].concat(data.series.map(function (one) { return make("span", {}, [key(one, kind), one.name, make("b", {}, [data.cells[i][one.i] || "none"])]); })));
+      var w = tip.offsetWidth, px = spot * W, side = px + 16 + w < W ? px + 16 : px - 16 - w;
+      tip.style.insetInlineStart = Math.max(-8, Math.min(side, W - w + 8)) + "px";
+      if (aloud) says.textContent = data.labels[i] + ": " + data.series.map(function (one) { return one.name + " " + (data.cells[i][one.i] || "none"); }).join(", ");
+    }
+    area.append(ink, guide, tip, says);
+    area.addEventListener("pointermove", function (e) { var r = area.getBoundingClientRect(), i = Math.max(0, Math.min(data.labels.length - 1, Math.floor(((e.clientX - r.left) / r.width) * data.labels.length))); if (i !== at) point(i); });
+    area.addEventListener("pointerleave", function () { if (doc.activeElement !== area) point(-1); });
+    area.addEventListener("blur", function () { point(-1); });
+    area.addEventListener("keydown", function (e) {
+      var n = data.labels.length, to = { ArrowRight: Math.min(n - 1, at + 1), ArrowLeft: at < 0 ? n - 1 : Math.max(0, at - 1), Home: 0, End: n - 1, Escape: -1 }[e.key];
+      if (to === undefined) return;
+      if (e.key !== "Escape") e.preventDefault();
+      point(to, true);
+    });
+    read();
+    draw();
+    if (global.ResizeObserver) new ResizeObserver(function () { if (fig.clientWidth !== wide) { wide = fig.clientWidth; draw(); } }).observe(fig);
+    // change the table and the chart follows
+    new MutationObserver(function () { read(); draw(); }).observe(table, { childList: true, characterData: true, subtree: true });
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(draw); // the words are measured, so measure them again in their own face
+  }
+
   // ---------- small ones, all by delegation ----------
   function slide(input) { var span = (input.max || 100) - (input.min || 0); input.parentNode.style.setProperty("--v", span ? (input.value - (input.min || 0)) / span : 0); }
   // `from` is the button it was turned with: the other side spills out from there
@@ -806,6 +960,7 @@
     once("[data-hd-pick]", from, picker);
     once("form[data-hd-check]", from, checked);
     once("[data-hd-count]", from, count);
+    once("[data-hd-chart]", from, chart);
     all(".hd-slider > input", from).forEach(slide);
     all(".hd-check[data-mixed]", from).forEach(function (c) { c.indeterminate = true; });
     all("[data-hd-turn]", from).forEach(function (b) { b.setAttribute("aria-pressed", String(root.dataset.hdPaper === "night")); });

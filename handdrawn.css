@@ -1012,6 +1012,57 @@ ol.hd-list > li::marker { font-family: var(--hd-hand); font-size: var(--hd-size-
 /* Firefox has no way to hide its button, so it is cropped off the end */
 @supports (-moz-appearance: none) { .hd-input[data-hd-date="on"] > input { margin-inline-end: -28px; clip-path: inset(0 28px 0 0); } }
 
+/* ---------- 13. counting: series differ by hatch first, then by colour ---------- */
+.hd-bars { display: grid; grid-template-columns: max-content minmax(6rem, 1fr) max-content; gap: 0.85rem 1rem; align-items: center; margin: 0; padding: 0; list-style: none; }
+.hd-bars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.hd-bars b { font: var(--hd-hand-weight) var(--hd-size-hand)/1.2 var(--hd-hand); font-variant-numeric: tabular-nums; }
+.hd-bar { --v: 0; position: relative; display: block; inline-size: calc(100% * var(--v)); min-inline-size: 6px; block-size: 28px; }
+.hd-bar::before { content: ""; inset: -1px -3px; mask: var(--hd-meter) center / 100% 100% no-repeat; }
+.hd-bar::after { content: ""; inset: 3px 1px 3px 1px; mask: var(--_press) 0 0 / 128px; }
+.hd-bar:is([data-press="0"], :not([data-press]))::after { content: none; }
+.hd-split { display: flex; inline-size: 100%; }
+.hd-split > .hd-bar + .hd-bar { margin-inline-start: -2px; }
+.hd-columns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.9rem; align-items: end; block-size: 13rem; margin: 0; padding: 0; list-style: none; }
+.hd-column { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; gap: 0.35rem; block-size: 100%; font: var(--hd-hand-weight) var(--hd-size-hand)/1.2 var(--hd-hand); }
+.hd-column i { --v: 0; position: relative; align-self: end; inline-size: 100%; max-inline-size: 4rem; block-size: calc(100% * var(--v)); border: 2px solid var(--hd-ink); border-radius: 3px 5px 2px 3px / 5px 3px 2px 2px; }
+.hd-column i[data-press]:not([data-press="0"])::after { content: ""; inset: 1px; mask: var(--_press) 0 0 / 128px; }
+/* a column in parts: one <i> for each, the first at the bottom */
+.hd-pile { display: flex; flex-direction: column-reverse; gap: 2px; inline-size: 100%; max-inline-size: 4rem; block-size: 100%; }
+.hd-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0; padding: 0; list-style: none; }
+/* <figure class="hd-chart" data-hd-chart="line"> or "columns", round a table. handdrawn.js draws it and folds the table away under it.
+ * --hd-tall is how high it is */
+.hd-chart { display: grid; gap: var(--hd-space-3); min-inline-size: 0; margin: 0; }
+.hd-chart > figcaption { color: var(--hd-soft); font: 400 var(--hd-size-1)/1.4 var(--hd-text); }
+.hd-chart > .hd-fold { margin-block-start: var(--hd-space-2); }
+.hd-plot { display: grid; grid-template: var(--hd-tall, 15rem) auto / max-content minmax(0, 1fr) max-content; column-gap: var(--hd-space-3); margin-block-start: var(--hd-space-2); color: var(--hd-soft); font: 400 0.95rem/1.3 var(--hd-text); font-variant-numeric: tabular-nums; }
+.hd-plot-unit { margin-block-end: calc(-1 * var(--hd-space-1)); color: var(--hd-soft); font: 400 0.95rem/1.3 var(--hd-text); }
+.hd-plot-y, .hd-plot-ends { display: grid; }
+.hd-plot-y > span, .hd-plot-ends > span { position: relative; grid-area: 1 / 1; align-self: start; inset-block-start: calc(100% * var(--at)); translate: 0 -50%; text-align: end; white-space: nowrap; }
+.hd-plot-ends > span { color: var(--hd-ink); text-align: start; font-weight: 600; }
+.hd-plot-in { position: relative; outline-offset: 5px; }
+.hd-plot-in > .hd-line { position: absolute; inset: calc(100% * var(--at) - 4px) 0 auto; opacity: 0.32; }
+.hd-plot-in > .hd-line[data-base] { opacity: 1; }
+.hd-plot-in > .hd-line[data-down] { inset: 0 auto 0 calc(100% * var(--at) - 4px); inline-size: 8px; block-size: 100%; opacity: 0.6; }
+.hd-plot-in > .hd-line[hidden] { display: none; }
+.hd-plot-ink { position: absolute; inset: 0; clip-path: inset(-12px); transition: clip-path 1s ease-out; }
+.hd-js [data-hd-draw]:not(.hd-seen) > .hd-plot-in > .hd-plot-ink { clip-path: inset(-12px 100% -12px -12px); }
+@media print { .hd-plot > .hd-plot-in > .hd-plot-ink { clip-path: none !important; transition: none; } }
+.hd-plot-ink > svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.hd-plot-ink > .hd-column { position: absolute; display: block; inset-block: 0; inset-inline-start: calc(100% * var(--at)); inline-size: var(--_w); translate: -50% 0; }
+.hd-plot-x { position: relative; display: grid; grid-area: 2 / 2; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding-block-start: var(--hd-space-2); }
+.hd-plot-x > span { justify-self: center; white-space: nowrap; }
+.hd-plot-x > span[hidden] { display: block; visibility: hidden; inline-size: 0; }
+.hd-plot-tip { position: absolute; z-index: 5; inset-block-start: 0; display: grid; gap: 0.15rem; inline-size: max-content; padding: 0.45rem 0.8rem; border: 1.7px solid var(--hd-ink); border-radius: 9px 5px 11px 6px / 6px 10px 5px 9px; background: var(--hd-paper); color: var(--hd-ink); line-height: 1.4; pointer-events: none; }
+.hd-plot-ends[hidden], .hd-plot-tip[hidden] { display: none; }
+.hd-plot-tip > strong { font: var(--hd-hand-weight) var(--hd-size-1)/1.3 var(--hd-hand); }
+.hd-plot-tip > span { display: flex; align-items: center; gap: 0.5rem; }
+.hd-plot-tip b { margin-inline-start: auto; padding-inline-start: 0.8rem; }
+.hd-key { display: inline-flex; align-items: center; gap: 0.5rem; font: var(--hd-hand-weight) 0.95em/1.2 var(--hd-hand); }
+.hd-key > svg, .hd-plot-tip svg { flex: none; inline-size: 34px; block-size: 14px; }
+/* pencil texture for any drawing of your own: put it on an <svg> stroked with currentColor */
+.hd-svg { display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; mask: var(--hd-grain) 0 0 / 128px; mask-clip: no-clip; }
+.hd-svg [data-tone] { color: var(--hd-ink); stroke: currentColor; }
+
 /* ---------- 16. turning the sheet over: the other side spills out of the button like ink ---------- */
 /* <button class="hd-ring" data-hd-turn><i class="hd-sky"></i></button>. The moon by day and the sun by night, since that's what you'd get.
  * One sets as the other rises. Point at it and the sun's rays turn, or the moon rocks and its stars twinkle */

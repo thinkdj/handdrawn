@@ -106,6 +106,7 @@
             <li><a href="#telling">Telling</a></li>
             <li><a href="#holding">Holding</a></li>
             <li><a href="#dates">Dates</a></li>
+            <li><a href="#counting">Counting</a></li>
             <li><a href="#use">Use it</a></li>
           </ul>
         </nav>
@@ -638,8 +639,8 @@
                 <thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col" data-number>Size</th></tr></thead>
                 <tbody>
                   <tr><th scope="row">handdrawn.art.css</th><td>The drawings</td><td data-number>282 KB</td></tr>
-                  <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>66 KB</td></tr>
-                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>49 KB</td></tr>
+                  <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>71 KB</td></tr>
+                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>61 KB</td></tr>
                 </tbody>
               </table>
             </div>
@@ -678,6 +679,71 @@
                 <span class="hd-input" data-hd-date><input name="from" type="date" value="2027-02-08" aria-label="From" /><span>to</span><input name="to" type="date" value="2027-02-19" aria-label="To" /></span>
                 <p class="hd-error">Check the two dates are the right way round</p>
               </fieldset>
+            </div>
+          </section>
+
+          <!-- ---------- counting ---------- -->
+          <section id="counting" aria-labelledby="counting-h">
+            <hr class="hd-line" />
+            <h2 class="hd-h2" id="counting-h">Counting</h2>
+            <p class="hd-p">Charts tell series apart by hatching, so they survive a black and white printer and colour blindness. Colour comes second, from <a class="hd-link" href="#colours">the colour map</a>. Label the bars and skip the legend when you can.</p>
+            <h3 class="hd-h3">What’s been drawn for this</h3>
+            <div class="bk-demo" data-src>
+              <ul class="hd-bars">
+                <li><span>Icons</span><span class="hd-bar" data-press="4" style="--v: 1"></span><b>64</b></li>
+                <li><span>Marks</span><span class="hd-bar" data-press="3" style="--v: 0.52"></span><b>33</b></li>
+                <li><span>Frames</span><span class="hd-bar" data-press="2" style="--v: 0.094"></span><b>6</b></li>
+                <li><span>Shades</span><span class="hd-bar" data-press="1" style="--v: 0.078"></span><b>5</b></li>
+              </ul>
+            </div>
+            <h3 class="hd-h3">From a table</h3>
+            <p class="hd-p">Write the table, put <code class="hd-code">data-hd-chart</code> round it, and it’s drawn from that, with a scale and lines to read it by. The table folds away underneath. Change a number in it and the chart follows. Point at the chart, or click it and use the arrow keys. Columns stack, so use a line for anything that goes below zero. All the numbers here are made up.</p>
+            <div class="bk-demo bk-two" data-src>
+              <figure class="hd-chart" data-hd-chart="line">
+                <table class="hd-table">
+                  <caption>Sign-ups, week by week</caption>
+                  <thead><tr><th scope="col">Week of</th><th scope="col">Search</th><th scope="col">Friends</th><th scope="col">Letters</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">2 Nov</th><td>16</td><td>9</td><td>4</td></tr>
+                    <tr><th scope="row">9 Nov</th><td>21</td><td>14</td><td>5</td></tr>
+                    <tr><th scope="row">16 Nov</th><td>27</td><td>12</td><td>9</td></tr>
+                    <tr><th scope="row">23 Nov</th><td>34</td><td>21</td><td>11</td></tr>
+                    <tr><th scope="row">30 Nov</th><td>44</td><td>28</td><td>18</td></tr>
+                  </tbody>
+                </table>
+              </figure>
+              <figure class="hd-chart" data-hd-chart="columns">
+                <table class="hd-table">
+                  <caption>Money in, by quarter</caption>
+                  <thead><tr><th scope="col">Quarter</th><th scope="col">Yearly</th><th scope="col">Monthly</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Q1</th><td>₹4,200</td><td>₹2,100</td></tr>
+                    <tr><th scope="row">Q2</th><td>₹5,100</td><td>₹2,900</td></tr>
+                    <tr><th scope="row">Q3</th><td>₹4,800</td><td>₹3,600</td></tr>
+                    <tr><th scope="row">Q4</th><td>₹7,400</td><td>₹4,100</td></tr>
+                  </tbody>
+                </table>
+              </figure>
+            </div>
+            <h3 class="hd-h3">Smaller, by hand</h3>
+            <p class="hd-p">When a few columns with their totals on top will do, write them straight in. Search is blue here too, because a colour goes with the thing, not with its place in the chart. Any SVG with <code class="hd-code">class="hd-svg"</code> comes out in pencil.</p>
+            <div class="bk-demo bk-two" data-src>
+              <ul class="hd-legend" aria-label="Where sign-ups came from" style="grid-column: 1 / -1">
+                <li class="hd-status" data-tone="1" data-press="3">Search</li>
+                <li class="hd-status" data-tone="2" data-press="2">Friends</li>
+                <li class="hd-status" data-tone="3" data-press="1">Letters</li>
+              </ul>
+              <figure style="margin: 0">
+                <ul class="hd-columns" aria-label="Sign-ups by day">
+                  <li class="hd-column hd-tip"><span class="hd-pile" role="img" aria-label="Search 4, Friends 3, Letters 2"><i data-tone="1" data-press="3" style="--v: 0.133"></i><i data-tone="2" data-press="2" style="--v: 0.1"></i><i data-tone="3" data-press="1" style="--v: 0.067"></i></span><b>9</b><span>Mon</span><span role="tooltip">Search 4, Friends 3, Letters 2</span></li>
+                  <li class="hd-column hd-tip"><span class="hd-pile" role="img" aria-label="Search 7, Friends 4, Letters 3"><i data-tone="1" data-press="3" style="--v: 0.233"></i><i data-tone="2" data-press="2" style="--v: 0.133"></i><i data-tone="3" data-press="1" style="--v: 0.1"></i></span><b>14</b><span>Tue</span><span role="tooltip">Search 7, Friends 4, Letters 3</span></li>
+                  <li class="hd-column hd-tip"><span class="hd-pile" role="img" aria-label="Search 15, Friends 9, Letters 6"><i data-tone="1" data-press="3" style="--v: 0.5"></i><i data-tone="2" data-press="2" style="--v: 0.3"></i><i data-tone="3" data-press="1" style="--v: 0.2"></i></span><b>30</b><span>Wed</span><span role="tooltip">Search 15, Friends 9, Letters 6</span></li>
+                  <li class="hd-column hd-tip"><span class="hd-pile" role="img" aria-label="Search 10, Friends 7, Letters 4"><i data-tone="1" data-press="3" style="--v: 0.333"></i><i data-tone="2" data-press="2" style="--v: 0.233"></i><i data-tone="3" data-press="1" style="--v: 0.133"></i></span><b>21</b><span>Thu</span><span role="tooltip">Search 10, Friends 7, Letters 4</span></li>
+                  <li class="hd-column hd-tip"><span class="hd-pile" role="img" aria-label="Search 8, Friends 5, Letters 3"><i data-tone="1" data-press="3" style="--v: 0.267"></i><i data-tone="2" data-press="2" style="--v: 0.167"></i><i data-tone="3" data-press="1" style="--v: 0.1"></i></span><b>16</b><span>Fri</span><span role="tooltip">Search 8, Friends 5, Letters 3</span></li>
+                </ul>
+                <figcaption class="hd-hint">Sign-ups this week</figcaption>
+              </figure>
+              <div class="hd-stack" data-gap="2"><span class="hd-soft">Search, last five weeks</span><strong class="hd-h2">44</strong><svg class="hd-svg" data-tone="1" viewBox="0 0 160 40" width="160" role="img" aria-label="Rising from 16 to 44" style="color: var(--hd-ink)"><path d="M4 35 L42 30 L80 24 L118 16 L154 6" /></svg></div>
             </div>
           </section>
 
