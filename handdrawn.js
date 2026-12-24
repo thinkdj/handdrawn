@@ -18,6 +18,7 @@
  *                           data-hd-unit names the scale, and --hd-tall sets the height. Cells can say ₹4,200, 12% or 4.2K. For
  *                           anything else, such as 1.200,50 or 3 lakh, put the plain number in the cell's data-value
  *   data-hd-draw            the mark is drawn when it scrolls into view
+ *   data-hd-scribble        words that stay scribbled in, the way selected text is. The pencil keeps going back over them
  *   data-hd-turn            a button that turns the sheet over, day and night. Fires "hd:turn" on the document
  *   data-hd-copy="id"       copies that element's text
  *   data-hd-toast="words"   a button that shows them
@@ -797,9 +798,11 @@
 
   // ---------- selected text ----------
   // CSS can only put a flat block behind selected words. This shades them instead, a stroke at a time as you drag. Every piece of
-  // paper the selection touches (the page, a card, a dialog) gets a canvas of its own, over the paper and under the words
+  // paper the selection touches (the page, a card, a dialog) gets a canvas of its own, over the paper and under the words. So does
+  // anything with data-hd-scribble, which stays shaded. Gives back the function that starts one of those
   function shade() {
-    var GAP = 4.4, EDGE = 14, pads = new Map(), queued = false, looping = false, quiet = false, dragging = false, changed = 0, lastScroll = 0, grain;
+    var GAP = 4.4, EDGE = 14, pads = new Map(), lit = new Map(), queued = false, looping = false, quiet = false, shifted = false, dragging = false, changed = 0, lastScroll = 0, grain;
+    var STEP = 14, DRAW = 85, LIFT = 90, REST = 1100; // going back over words: ms from one stroke to the next, to draw one, to rub the old one out first, and between rounds
     var calm = matchMedia("(prefers-reduced-motion: reduce)");
     root.classList.add("hd-shades");
 
@@ -807,12 +810,12 @@
     function solid(colour) { return colour !== "transparent" && (/^rgba|\//.test(colour) ? parseFloat(colour.split(/[,/]/).pop()) > 0.5 : true); }
 
     // the paper an element is on, and anything that scrolls or crops between the two
-    function paperOf(el, known) {
+    function paperOf(el, known, kept) {
       if (known.has(el)) return known.get(el);
       var crops = [], found = null;
       for (var at = el; at && at !== root; at = at.parentElement) {
         var css = getComputedStyle(at);
-        if (css.userSelect === "none" || css.webkitUserSelect === "none" || (at === el && css.visibility === "hidden")) break;
+        if ((!kept && (css.userSelect === "none" || css.webkitUserSelect === "none")) || (at === el && css.visibility === "hidden")) break;
         if (at === doc.body) { found = { host: at, crops: crops }; break; }
         if (/auto|scroll|hidden/.test(css.overflowX + css.overflowY)) crops.push(at.getBoundingClientRect());
         if (solid(css.backgroundColor)) { found = css.display === "inline" ? null : { host: at, crops: crops }; break; }
@@ -832,16 +835,19 @@
       };
     }
 
-    // every selected line, on the paper it's on
     function selected() {
-      var sel = getSelection(), out = [];
-      if (!sel || !sel.rangeCount || sel.isCollapsed) return out;
-      var range = sel.getRangeAt(0), top = range.commonAncestorContainer, known = new Map(), maps = new Map(), nodes = [], node;
+      var sel = getSelection();
+      return sel && sel.rangeCount && !sel.isCollapsed ? linesOf(sel.getRangeAt(0)) : [];
+    }
+
+    // every line of text in a range, on the paper it's on
+    function linesOf(range, kept) {
+      var out = [], top = range.commonAncestorContainer, known = new Map(), maps = new Map(), nodes = [], node;
       if (top.nodeType === 3) nodes.push(top);
       else for (var walker = doc.createTreeWalker(top, 4); (node = walker.nextNode());) if (range.intersectsNode(node)) nodes.push(node);
       nodes.forEach(function (n) {
         if (!/\S/.test(n.data)) return;
-        var paper = paperOf(n.parentElement, known), part = doc.createRange();
+        var paper = paperOf(n.parentElement, known, kept), part = doc.createRange();
         if (!paper) return;
         part.selectNodeContents(n);
         if (n === range.startContainer) part.setStart(n, range.startOffset);
@@ -850,7 +856,7 @@
         [].forEach.call(part.getClientRects(), function (q) {
           var r = { left: q.left, right: q.right, top: q.top, bottom: q.bottom };
           paper.crops.forEach(function (c) { r.left = Math.max(r.left, c.left); r.right = Math.min(r.right, c.right); r.top = Math.max(r.top, c.top); r.bottom = Math.min(r.bottom, c.bottom); });
-          if (r.right - r.left < 1 || r.bottom - r.top < 4 || r.bottom < -innerHeight || r.top > 2 * innerHeight) return;
+          if (r.right - r.left < 1 || r.bottom - r.top < 4 || (!kept && (r.bottom < -innerHeight || r.top > 2 * innerHeight))) return;
           var p = maps.get(paper.host)(r), h = p.b - p.t, line;
           p.host = paper.host;
           p.t += h * 0.12; // the box round a line of text is taller than its letters
@@ -864,22 +870,56 @@
       return out;
     }
 
+    function padFor(key, host) {
+      var pad = pads.get(key);
+      if (pad && pad.host === host) return pad;
+      if (pad) drop(pad, key); // the words were moved to other paper
+      pad = { canvas: make("canvas", { class: "hd-shade-pad", "aria-hidden": "true" }), host: host, lines: [] };
+      host.classList.add("hd-shade-under"); // the page as well: it has paper of its own, which would cover the canvas
+      if (host !== doc.body && getComputedStyle(host).position === "static") host.style.position = "relative";
+      host.append(pad.canvas);
+      pads.set(key, pad);
+      return pad;
+    }
+    function drop(pad, key) {
+      var shared = false;
+      pad.canvas.remove();
+      pads.delete(key);
+      if (pad.lit) key.classList.remove("is-lit");
+      pads.forEach(function (p) { if (p.host === pad.host) shared = true; });
+      if (!shared) pad.host.classList.remove("hd-shade-under");
+    }
+
+    // where the words that stay lit are now. Their strokes are numbered from the first line to the last, the order they're drawn in
+    function relight(at, el) {
+      var range = doc.createRange(), n = 0, lines, pad;
+      if (!el.isConnected) { at.stop(); lit.delete(el); }
+      else if (!at.since) return; // not on screen yet
+      range.selectNodeContents(el);
+      lines = el.isConnected ? linesOf(range, true) : [];
+      if (!lines.length) { if (pads.has(el)) drop(pads.get(el), el); return; }
+      pad = padFor(el, lines[0].host);
+      pad.lit = at;
+      pad.lines = lines.filter(function (l) { return l.host === pad.host; }).map(function (l) {
+        var strokes = new Map(), to = Math.floor((l.r + 3) / GAP);
+        for (var k = Math.ceil((l.l - 3) / GAP); k <= to; k++) strokes.set(k, n++);
+        return { mid: (l.t + l.b) / 2, l: l.l, r: l.r, t: l.t, b: l.b, strokes: strokes };
+      });
+      at.count = n;
+      pad.dirty = true;
+      el.classList.add("is-lit");
+    }
+
     // which strokes each line has now, and when each new one starts. Lines that aren't selected any more are rubbed out
     function update() {
       queued = false;
       var now = performance.now(), still = quiet || calm.matches, fresh = 0;
       quiet = false;
+      if (shifted) lit.forEach(relight);
+      shifted = false;
       pads.forEach(function (pad) { pad.lines.forEach(function (l) { l.kept = false; }); });
       selected().forEach(function (p) {
-        var pad = pads.get(p.host);
-        if (!pad) {
-          pad = { canvas: make("canvas", { class: "hd-shade-pad", "aria-hidden": "true" }), lines: [] };
-          p.host.classList.add("hd-shade-under"); // the page as well: it has paper of its own, which would cover the canvas
-          if (p.host !== doc.body && getComputedStyle(p.host).position === "static") p.host.style.position = "relative";
-          p.host.append(pad.canvas);
-          pads.set(p.host, pad);
-        }
-        var mid = (p.t + p.b) / 2, line = pad.lines.filter(function (l) { return !l.gone && !l.kept && Math.abs(l.mid - mid) < 7 && p.l < l.r + 24 && p.r > l.l - 24; })[0];
+        var pad = padFor(p.host, p.host), mid = (p.t + p.b) / 2, line = pad.lines.filter(function (l) { return !l.gone && !l.kept && Math.abs(l.mid - mid) < 7 && p.l < l.r + 24 && p.r > l.l - 24; })[0];
         var isNew = !line, from = Math.ceil((p.l - 3) / GAP), to = Math.floor((p.r + 3) / GAP), i, add = [];
         if (isNew) pad.lines.push((line = { mid: mid, strokes: new Map() }));
         line.kept = true;
@@ -890,20 +930,35 @@
         var wait = isNew ? Math.min(fresh++ * 26, 220) : 0, step = Math.min(6, 150 / (add.length || 1));
         add.forEach(function (k, n) { line.strokes.set(k, still ? -1e4 : now + wait + n * step); });
       });
-      pads.forEach(function (pad) { pad.lines.forEach(function (l) { if (!l.kept && !l.gone) l.gone = still ? -1e4 : now; }); });
+      pads.forEach(function (pad) {
+        if (pad.lit) return;
+        pad.lines.forEach(function (l) { if (!l.kept && !l.gone) l.gone = still ? -1e4 : now; });
+        pad.dirty = true;
+      });
       if (!looping) { looping = true; paint(now); }
     }
 
     function paint(now) {
-      var busy = false, redraw = dragging && now - changed < 220 && !calm.matches ? 1 + Math.floor(now / 110) % 3 : 0; // the lines shimmer while you're dragging
+      var going = false, shimmer = calm.matches ? 0 : 1 + Math.floor(now / 110) % 3;
       now = Math.max(now, performance.now());
-      pads.forEach(function (pad, host) {
-        pad.lines = pad.lines.filter(function (l) { return !l.gone || now - l.gone < 120; });
-        if (!pad.lines.length) {
-          pad.canvas.remove();
-          host.classList.remove("hd-shade-under");
-          return pads.delete(host);
+      pads.forEach(function (pad, key) {
+        var host = pad.host, stay = pad.lit, busy = false, redraw = 0, round = 0, since = 0;
+        if (stay) {
+          round = stay.count * STEP + REST;
+          since = now - stay.since;
+          busy = stay.seen && !calm.matches;
+          redraw = since % round < stay.count * STEP + DRAW ? shimmer : 0; // the lines shimmer while the pencil's moving
+          going = going || busy;
+          if (!pad.dirty && (!busy || (pad.still && !redraw && round - since % round > LIFT))) return; // off screen, or resting
+          pad.still = !redraw;
+        } else {
+          if (!pad.dirty && !pad.busy && !dragging) return;
+          redraw = dragging && now - changed < 220 ? shimmer : 0; // and while you're dragging
+          busy = redraw > 0;
         }
+        pad.dirty = false;
+        pad.lines = pad.lines.filter(function (l) { return !l.gone || now - l.gone < 120; });
+        if (!pad.lines.length) return drop(pad, key);
         var x = Infinity, y = Infinity, x2 = -Infinity, y2 = -Infinity, scale = Math.min(global.devicePixelRatio || 1, 2), css = getComputedStyle(host), red = css.getPropertyValue("--hd-red").trim();
         pad.lines.forEach(function (l) { x = Math.min(x, l.l); y = Math.min(y, l.t); x2 = Math.max(x2, l.r); y2 = Math.max(y2, l.b); });
         x = Math.floor(x - EDGE); y = Math.floor(y - EDGE);
@@ -922,10 +977,21 @@
           if (l.gone) busy = true;
           ctx.globalAlpha = 0.96 * fade;
           l.strokes.forEach(function (born, k) {
-            var p = Math.min(1, (now - born) / 85);
-            if (p < 1) busy = true;
+            var p, s = seed + k, age;
+            if (!stay) {
+              p = Math.min(1, (now - born) / DRAW);
+              if (p < 1) busy = true;
+            } else if (calm.matches) p = 1;
+            else {
+              // here it's the stroke's number. Its turn comes once a round: the old one is rubbed out, then it's drawn again, a little differently
+              age = since - born * STEP;
+              s += Math.floor(age / round) * 313;
+              age = age < 0 ? age : age % round;
+              p = Math.min(1, age / DRAW);
+              ctx.globalAlpha = 0.96 * Math.min(1, Math.max(0, (round - age) / LIFT));
+            }
             if (p <= 0) return;
-            var a = noise(seed + k), b = noise(seed + k + 0.37), far = k % 6 === 0 ? 3 : 0, at = k * GAP;
+            var a = noise(s), b = noise(s + 0.37), far = k % 6 === 0 ? 3 : 0, at = k * GAP;
             var x0 = at - lean / 2 + (a - 0.5) * 3, y0 = l.b + 1 + b * 3.5 + far, x1 = at + lean / 2 + (b - 0.5) * 3, y1 = l.t - 1 - a * 3.5 - far, t;
             if (k % 2) { t = x0; x0 = x1; x1 = t; t = y0; y0 = y1; y1 = t; } // up, then down
             ctx.lineWidth = GAP * (0.66 + a * 0.42);
@@ -947,7 +1013,7 @@
         ctx.globalCompositeOperation = "destination-over";
         pad.lines.forEach(function (l) {
           var seed = Math.round(l.mid), n = Math.max(1, Math.round((l.r - l.l) / 34)), i;
-          ctx.globalAlpha = l.gone ? 0.7 * (1 - (now - l.gone) / 120) : 0.7;
+          ctx.globalAlpha = l.gone ? 0.7 * (1 - (now - l.gone) / 120) : stay && !calm.matches ? 0.7 * Math.min(1, since / 180) : 0.7;
           ctx.beginPath();
           for (i = 0; i <= n; i++) ctx.lineTo(l.l - 3 + ((l.r - l.l + 6) * i) / n, l.t - noise(seed + i) * 2.4);
           for (i = n; i >= 0; i--) ctx.lineTo(l.l - 5 + ((l.r - l.l + 6) * i) / n, l.b + noise(seed + i + 0.5) * 2.4);
@@ -955,13 +1021,15 @@
         });
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
+        pad.busy = busy;
+        going = going || busy || (dragging && !stay);
       });
-      looping = busy || (dragging && pads.size > 0);
+      looping = going;
       if (looping) requestAnimationFrame(paint);
     }
 
     function soon() { if (!queued) { queued = true; requestAnimationFrame(update); } }
-    function moved() { if (pads.size) { quiet = true; soon(); } }
+    function moved() { if (pads.size || lit.size) { quiet = shifted = true; soon(); } }
     doc.addEventListener("selectionchange", function () { changed = performance.now(); soon(); });
     doc.addEventListener("pointerdown", function () { dragging = true; }, true);
     ["pointerup", "pointercancel", "dragend"].forEach(function (e) { global.addEventListener(e, function () { dragging = false; }, true); });
@@ -971,16 +1039,33 @@
       if (e.target !== doc || Math.abs(scrollY - lastScroll) > innerHeight / 3) { lastScroll = scrollY; moved(); }
     }, true);
     doc.addEventListener("hd:turn", moved);
+    calm.addEventListener("change", moved);
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(moved); // the words are somewhere else once their own typeface is in
 
     var tile = /url\(["']?([^"')]+)/.exec(getComputedStyle(root).getPropertyValue("--hd-grain")), img = new Image();
-    if (!tile) return;
     img.onload = function () {
       grain = doc.createElement("canvas").getContext("2d").createPattern(img, "repeat");
       if (grain && grain.setTransform) grain.setTransform(new DOMMatrix([128 / img.width, 0, 0, 128 / img.height, 0, 0]));
+      moved();
     };
-    img.src = tile[1];
+    if (tile) img.src = tile[1];
+
+    return function (el) {
+      var at = { since: 0, seen: false, count: 0, stop: function () { if (eye) eye.disconnect(); if (size) size.disconnect(); } }, eye, size;
+      function look(on) {
+        at.seen = on;
+        if (on && !at.since) at.since = performance.now();
+        if (on) moved();
+      }
+      lit.set(el, at);
+      // it only moves while it's on screen
+      if (global.IntersectionObserver) { eye = new IntersectionObserver(function (es) { look(es[es.length - 1].isIntersecting); }); eye.observe(el); }
+      else look(true);
+      // and follows the words when something above them, or the column they're in, changes size
+      if (global.ResizeObserver) { size = new ResizeObserver(moved); size.observe(doc.body); if (el.parentElement !== doc.body) size.observe(el.parentElement); }
+    };
   }
-  if (global.CanvasRenderingContext2D && !matchMedia("(forced-colors: active)").matches) shade();
+  var scribble = global.CanvasRenderingContext2D && !matchMedia("(forced-colors: active)").matches ? shade() : function () {};
 
   // the width of the page's scrollbar, for when a dialog takes it away
   if (global.ResizeObserver) new ResizeObserver(function () {
@@ -1000,6 +1085,7 @@
     once("form[data-hd-check]", from, checked);
     once("[data-hd-count]", from, count);
     once("[data-hd-chart]", from, chart);
+    once("[data-hd-scribble]", from, scribble);
     all(".hd-slider > input", from).forEach(slide);
     all(".hd-check[data-mixed]", from).forEach(function (c) { c.indeterminate = true; });
     all("[data-hd-turn]", from).forEach(function (b) { b.setAttribute("aria-pressed", String(root.dataset.hdPaper === "night")); });

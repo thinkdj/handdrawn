@@ -132,6 +132,9 @@
 .hd-shades .hd :not(input, textarea)::selection { background: transparent; }
 .hd-shade-pad { position: absolute; z-index: -1; pointer-events: none; }
 .hd-shade-under { isolation: isolate; }
+/* data-hd-scribble: words that stay shaded. They only change colour once there's shading behind them */
+[data-hd-scribble] { transition: color 0.18s; }
+[data-hd-scribble].is-lit { color: var(--hd-on-ink); }
 :where(.hd) :focus-visible {
   outline: 2.5px solid var(--hd-ink);
   outline-offset: 7px;
