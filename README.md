@@ -4,6 +4,8 @@ A design system made with one pencil, navy at one end and red at the other. It's
 
 There's no build step and nothing to install: two stylesheets and a small script.
 
+![The top of the Handdrawn page: the name shaded in pencil, a pencil that is navy at one end and red at the other, a line of text scribbled over in red, and five boxes shaded from empty to filled in](assets/screenshot.png)
+
 ## See it
 
 Open `index.html` in a browser. It shows every piece, with the HTML for each one underneath.
@@ -48,6 +50,7 @@ Navy does nearly all the drawing, so colour can't tell you what's on or what can
 | `handdrawn.js` | Anything that opens, picks, checks or charts |
 | `draw.mjs`, `icons.mjs` | The pencil, and the 64 icons it draws |
 | `index.html` | The page that shows it all |
+| `assets/` | The screenshot above |
 | `assets.sample/` | Pictures for that page. You don't need them |
 
 ## Change a drawing
