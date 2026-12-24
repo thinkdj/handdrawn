@@ -22,7 +22,8 @@
     <script src="handdrawn.js" defer></script>
     <style>
       /* only this page's layout. Everything drawn comes from handdrawn.css */
-      html { scroll-behavior: smooth; scroll-padding-top: 32px; }
+      html { scroll-padding-top: 32px; }
+      @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
       .bk { max-inline-size: 1180px; margin-inline: auto; padding-inline: 28px; }
       .bk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px 28px; padding-block: 26px 0; }
       .bk-hero { padding-block: clamp(20px, 4vw, 48px) 72px; }
@@ -502,6 +503,7 @@
             </div>
             <p class="hd-p" style="margin-block-start: 26px">Put <code class="hd-code">&lt;a class="hd-btn hd-skip" href="#main"&gt;Skip to the page&lt;/a&gt;</code> first in the body. It shows up on the first Tab.</p>
             <h3 class="hd-h3">The bottom of a page</h3>
+            <p class="hd-p">On a long page, add a way back up, like the one in the corner here. It comes in when you’re most of a screen down, and the ring gets shaded in the further you go. Put <code class="hd-code">&lt;a class="hd-ring hd-up" href="#top" data-hd-up aria-label="Back to top"&gt;&lt;i&gt;&lt;/i&gt;&lt;span&gt;top&lt;/span&gt;&lt;/a&gt;</code> last in the body.</p>
             <div class="bk-demo" data-src>
               <footer class="hd-foot">
                 <div class="hd-foot-cols">
@@ -640,9 +642,9 @@
                 <caption>What’s in the pencil case</caption>
                 <thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col" data-number>Size</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">handdrawn.art.css</th><td>The drawings</td><td data-number>282 KB</td></tr>
-                  <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>78 KB</td></tr>
-                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>67 KB</td></tr>
+                  <tr><th scope="row">handdrawn.art.css</th><td>The drawings</td><td data-number>283 KB</td></tr>
+                  <tr><th scope="row">handdrawn.css</th><td>Everything else you see</td><td data-number>80 KB</td></tr>
+                  <tr><th scope="row">handdrawn.js</th><td>Anything that opens, picks, checks or charts</td><td data-number>69 KB</td></tr>
                 </tbody>
               </table>
             </div>
@@ -766,7 +768,7 @@
             <div class="bk-demo" data-src>
               <ul class="hd-bars">
                 <li><span>Icons</span><span class="hd-bar" data-press="4" style="--v: 1"></span><b>64</b></li>
-                <li><span>Marks</span><span class="hd-bar" data-press="3" style="--v: 0.52"></span><b>33</b></li>
+                <li><span>Marks</span><span class="hd-bar" data-press="3" style="--v: 0.53"></span><b>34</b></li>
                 <li><span>Frames</span><span class="hd-bar" data-press="2" style="--v: 0.094"></span><b>6</b></li>
                 <li><span>Shades</span><span class="hd-bar" data-press="1" style="--v: 0.078"></span><b>5</b></li>
               </ul>
@@ -849,6 +851,8 @@
       <hr class="hd-line" style="margin-block-end: 26px" />
       <span>No real pencils were used. An experiment by <a class="hd-link" href="https://x.com/thinkdj">@thinkdj</a>.</span>
     </footer>
+
+    <a class="hd-ring hd-up" href="#top" data-hd-up aria-label="Back to top"><i></i><span>top</span></a>
 
     <script>
       (function () {

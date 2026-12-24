@@ -757,6 +757,29 @@
 }
 .hd-ways.hd-nav { gap: var(--hd-space-2); }
 .hd-ways.hd-nav a { min-block-size: 48px; padding-inline: var(--hd-space-4); font-size: var(--hd-size-4); }
+/* back to top, last in the body: <a class="hd-ring hd-up" href="#top" data-hd-up aria-label="Back to top"><i></i><span>top</span></a>
+ * handdrawn.js brings it in once you're most of a screen down. The further you go, the more the ring is shaded in: --hd-far, 0 to 1 */
+.hd-up { --hd-size: 54px; position: fixed; z-index: 15; inset: auto 1.5rem 2.6rem auto; background: var(--hd-paper); user-select: none; -webkit-user-select: none; transition: translate 0.1s, opacity var(--hd-quick), visibility 0s; }
+.hd-up::after { --hd-draw: calc(var(--hd-far, 0) * 114%); }
+.hd-up > i {
+  --hd-draw: 114%;
+  position: absolute;
+  inset: auto auto 11px calc(50% - 20px);
+  inline-size: 40px;
+  block-size: 58px;
+  background: var(--hd-ink);
+  mask: var(--hd-up) center / 100% 100% no-repeat, linear-gradient(to top, #000 calc(var(--hd-draw) - 14%), transparent var(--hd-draw));
+  mask-composite: intersect;
+  transition: --hd-draw 0.5s 0.1s ease-out;
+}
+.hd-up > span { position: absolute; inset: calc(100% + 4px) auto auto 50%; translate: -50% 0; rotate: -4deg; padding: 0 0.35em 0.1em; border-radius: 6px 9px 5px 8px; background: var(--hd-paper); font-size: 1.1rem; line-height: 1.1; }
+.hd-js .hd-up:not(.is-on), :root:has(.hd-toasts > *) .hd-up { visibility: hidden; opacity: 0; transition: opacity var(--hd-quick), visibility 0s var(--hd-quick); } /* toasts land in the same corner */
+.hd-js .hd-up:not(.is-on) > i { --hd-draw: 0%; transition: --hd-draw 0s var(--hd-quick); }
+@media (hover: hover) { .hd-up:hover > i { animation: hd-up-again 0.5s ease-out; } }
+.hd-up.is-away > i { animation: hd-up-away 0.8s ease-in; }
+@keyframes hd-up-again { from { --hd-draw: 0%; } }
+@keyframes hd-up-away { 40% { translate: 0 -80px; opacity: 0; } 41% { translate: 0 0; opacity: 0; --hd-draw: 0%; } 42% { opacity: 1; --hd-draw: 0%; } }
+@media print { .hd-up { display: none; } }
 /* the first Tab on a page: <a class="hd-btn hd-skip" href="#main">. It's out of sight until then */
 .hd-skip:not(:focus) { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; min-block-size: 0; min-inline-size: 0; padding: 0; overflow: hidden; white-space: nowrap; }
 .hd-skip:focus { position: fixed; z-index: 40; inset: 14px auto auto 14px; }
@@ -1179,7 +1202,7 @@ a[data-hd-zoom] { cursor: zoom-in; }
   .hd-status::before { background: none; }
   .hd-options .is-at { outline: 2px solid Highlight; outline-offset: -2px; }
   .hd-input:focus-within { outline: 2px solid; outline-offset: 2px; }
-  .hd-icon, .hd-line, .hd-arrow, .hd-clip { forced-color-adjust: none; background: CanvasText; }
+  .hd-icon, .hd-line, .hd-arrow, .hd-clip, .hd-up > i { forced-color-adjust: none; background: CanvasText; }
   .hd-btn::after, .hd-ring::after, .hd-seg span::after { content: none; }
   .hd-btn:is([data-kind="filled"], [aria-pressed="true"]), .hd-ring:is([data-kind="filled"], [aria-pressed="true"]), .hd-seg :checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

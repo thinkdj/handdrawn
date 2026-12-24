@@ -20,6 +20,7 @@
  *   data-hd-draw            the mark is drawn when it scrolls into view
  *   data-hd-scribble        words that stay scribbled in, the way selected text is. The pencil keeps going back over them
  *   data-hd-turn            a button that turns the sheet over, day and night. Fires "hd:turn" on the document
+ *   data-hd-up              on a .hd-up link: back to top. It comes in most of a screen down, and is shaded in the further you go
  *   data-hd-copy="id"       copies that element's text
  *   data-hd-toast="words"   a button that shows them
  *   selected text           is scribbled in with the red end, on a canvas behind the words
@@ -158,6 +159,24 @@
       sheet.showModal();
     });
     if (global.ResizeObserver) new ResizeObserver(function () { if (sheet && sheet.open && getComputedStyle(button).display === "none") sheet.close(); }).observe(bar);
+  }
+
+  // ---------- back to top. The link does the going, this only says when it's there and how far down you are ----------
+  function up(link) {
+    var queued = false;
+    function look() {
+      queued = false;
+      var end = root.scrollHeight - innerHeight;
+      link.classList.toggle("is-on", scrollY > innerHeight * 0.8);
+      link.style.setProperty("--hd-far", end > 0 ? Math.max(0, Math.min(1, scrollY / end)).toFixed(3) : "0");
+    }
+    function soon() { if (!queued) { queued = true; requestAnimationFrame(look); } }
+    global.addEventListener("scroll", soon, { passive: true });
+    global.addEventListener("resize", soon);
+    // the arrow goes first, and a new one is drawn in its place
+    link.addEventListener("click", function () { link.classList.add("is-away"); });
+    link.addEventListener("animationend", function (e) { if (e.animationName === "hd-up-away") link.classList.remove("is-away"); });
+    look();
   }
 
   // ---------- toasts ----------
@@ -1086,6 +1105,7 @@
     once("[data-hd-count]", from, count);
     once("[data-hd-chart]", from, chart);
     once("[data-hd-scribble]", from, scribble);
+    once("[data-hd-up]", from, up);
     all(".hd-slider > input", from).forEach(slide);
     all(".hd-check[data-mixed]", from).forEach(function (c) { c.indeterminate = true; });
     all("[data-hd-turn]", from).forEach(function (b) { b.setAttribute("aria-pressed", String(root.dataset.hdPaper === "night")); });

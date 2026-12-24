@@ -262,6 +262,7 @@ export function drawings() {
   make("scratch", 200, 30, (p) => p.scribble(6, 194, flat(8, 22), { gap: 7, lean: 9, w: 2.6, rough: 2.4 }));
   make("circle", 220, 74, (p) => p.stroke(parse("M150 8 C74 -2 8 12 7 38 C6 66 74 70 124 67 C178 64 214 54 212 34 C210 12 150 4 92 12"), { w: 2.6, wob: 0.8, ends: [8, 26] }));
   make("arrow", 96, 64, (p) => { p.stroke(parse("M6 12 C40 2 66 14 58 30 C52 42 36 34 44 24 C54 14 78 26 82 52"), { w: 2.4, wob: 0.3, ends: [6, 4] }); p.stroke(parse("M70 43 L83 55 L91 40"), { w: 2.4, wob: 0.3, ends: [4, 4] }); });
+  make("up", 44, 64, (p) => { p.stroke(parse("M7 57 C20 59 33 52 32 41 C31 32 18 33 19 42 C20 50 32 46 30 30 Q28.6 17 23.4 7"), { w: 2.5, wob: 0.3, ends: [8, 3] }); p.stroke(parse("M14 17.4 L23 5.6 L33 14.6"), { w: 2.5, wob: 0.3, ends: [4, 4] }); });
   make("arrow-long", 150, 34, (p) => { p.stroke(parse("M5 24 Q66 2 138 16"), { w: 2.4, wob: 0.5, ends: [8, 4] }); p.stroke(parse("M122 5 L141 16.6 L124 28"), { w: 2.4, wob: 0.3, ends: [4, 4] }); });
   make("brace", 22, 160, (p) => p.stroke(parse("M18 4 C6 6 12 34 10 60 Q9 76 3 80 Q9 84 10 100 C12 126 6 154 18 156"), { w: 2.3, wob: 0.4, ends: [6, 8] }));
   make("track", 420, 16, (p) => p.stroke([[6, 8], [414, 8.4]], { w: 2, wob: 1, p: 0.92, ends: [6, 14] }));
