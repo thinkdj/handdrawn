@@ -3,7 +3,8 @@
  *   data-hd-open="id"       open a <dialog>. data-hd-close closes the one it's in
  *   popovertarget="id"      a menu (.hd-menu) or a popover (.hd-pop) lands under the button that opened it. Arrow keys walk a menu
  *   data-hd-peek="id"       on a link: point at it, or Tab to it, and that .hd-pop shows. Give the .hd-pop popover="manual"
- *   data-hd-burger          the button in a .hd-top that opens its nav at the side, when there's no room for it
+ *   data-hd-burger          the button in a .hd-top that opens its nav at the side, when there's no room for it. data-hd-burger="id"
+ *                           opens a nav that's somewhere else on the page, and your own CSS says when the button shows
  *   data-hd-calendar        a month to pick a day from. data-min and data-max are its ends, data-hd-off="sat sun 2027-01-26" the days
  *                           that are taken, and data-hd-range picks a first and last day. Fires "hd:pick" with detail.date, from and to
  *   data-hd-date            on a .hd-input: its date field opens a calendar. Two fields are a first and last day. min and max come
@@ -138,7 +139,7 @@
 
   // ---------- the top of a page: no room for the nav, so its links open at the side ----------
   function burger(button) {
-    var bar = button.closest(".hd-top"), nav = bar && bar.querySelector("nav"), sheet;
+    var bar = button.closest(".hd-top"), nav = button.dataset.hdBurger ? doc.getElementById(button.dataset.hdBurger) : bar && bar.querySelector("nav"), sheet;
     if (!nav) return;
     button.setAttribute("aria-haspopup", "dialog");
     button.addEventListener("click", function () {
@@ -157,8 +158,11 @@
         return make("li", {}, [copy]);
       })));
       sheet.showModal();
+      // a long list opens at where you are in it
+      var here = sheet.querySelector("[aria-current]"), list = sheet.lastChild;
+      if (here) list.scrollTop += here.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
     });
-    if (global.ResizeObserver) new ResizeObserver(function () { if (sheet && sheet.open && getComputedStyle(button).display === "none") sheet.close(); }).observe(bar);
+    if (global.ResizeObserver) new ResizeObserver(function () { if (sheet && sheet.open && getComputedStyle(button).display === "none") sheet.close(); }).observe(bar || root);
   }
 
   // ---------- back to top. The link does the going, this only says when it's there and how far down you are ----------

@@ -25,7 +25,10 @@
       html { scroll-padding-top: 32px; }
       @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
       .bk { max-inline-size: 1180px; margin-inline: auto; padding-inline: 28px; }
-      .bk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px 28px; padding-block: 26px 0; }
+      /* with the contents at the side there's only the sun up here. On a narrow page it stays in view and has the menu: see the end */
+      .bk-top.hd-top { position: static; justify-content: flex-end; padding-block: 26px 0; }
+      .bk-top.hd-top::before { content: none; }
+      .bk-top > .hd-brand { display: none; }
       .bk-hero { padding-block: clamp(20px, 4vw, 48px) 72px; }
       .bk-hero h1 { margin: 0 0 0 -0.02em; font-size: min(12.9rem, (100vw - 72px) / 5.45); /* as wide as the page: the word is 5.3em */ }
       .bk-hero-end { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 36px 72px; align-items: end; margin-block-start: 28px; }
@@ -67,16 +70,30 @@
       .bk-foot { padding-block: 0 72px; }
       @media (max-width: 960px) {
         .bk-body { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+        /* the contents open at the side, from the menu button. Without the script they're a plain list instead */
+        html { scroll-padding-top: 88px; }
+        .bk-top.hd-top { position: sticky; justify-content: space-between; padding-block: 10px 14px; }
+        .bk-top.hd-top::before { content: ""; }
+        .bk-top > .hd-brand { display: inline-flex; }
+        .hd-js .bk-top [data-hd-burger] { display: inline-grid; }
+        .hd-js .bk-side { display: none; }
         .bk-side { position: static; }
         .bk-side .hd-nav { flex-flow: row wrap; gap: 4px 10px; }
+        /* the title is right there at the top, so the name and the line wait until you've gone past it, the same as the way back up */
+        .bk-top::before, .bk-top > .hd-brand { transition: opacity var(--hd-quick), visibility 0s; }
+        .hd-js body:not(:has(.hd-up.is-on)) .bk-top::before, .hd-js body:not(:has(.hd-up.is-on)) .bk-top > .hd-brand { visibility: hidden; opacity: 0; }
         .bk-hero-end { grid-template-columns: minmax(0, 1fr); }
         .bk-swatches { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
       }
     </style>
   </head>
   <body class="hd">
-    <header class="bk bk-top">
-      <button class="hd-ring" type="button" data-hd-turn aria-label="Night side"><i class="hd-sky"></i></button>
+    <header class="hd-top bk bk-top" data-stick>
+      <a class="hd-brand" href="#top">Handdrawn</a>
+      <div class="hd-row">
+        <button class="hd-ring" type="button" data-hd-turn aria-label="Night side"><i class="hd-sky"></i></button>
+        <button class="hd-ring" type="button" data-hd-burger="contents" aria-label="Menu"><i class="hd-icon" data-icon="menu"></i></button>
+      </div>
     </header>
 
     <main>
@@ -92,7 +109,7 @@
       </section>
 
       <div class="bk bk-body">
-        <nav class="bk-side" aria-label="On this page">
+        <nav class="bk-side" id="contents" aria-label="On this page">
           <ul class="hd-nav" id="toc">
             <li><a href="#rules">Three rules</a></li>
             <li><a href="#paper">Paper and ink</a></li>
@@ -486,7 +503,7 @@
               <details class="hd-fold" name="faq"><summary>What if the drawings don’t load?<i class="hd-icon" data-icon="down"></i></summary><p class="hd-p">They’re inside the stylesheet, so they arrive with it or not at all.</p></details>
             </div>
             <h3 class="hd-h3">The top of a page</h3>
-            <p class="hd-p">A name, a nav, and whatever goes at the end. When it’s too narrow for the nav, the links fold into the menu button and open at the side. It goes by its own width, so both of these are the same HTML. Add <code class="hd-code">data-stick</code> to keep it in view.</p>
+            <p class="hd-p">A name, a nav, and whatever goes at the end. When it’s too narrow for the nav, the links fold into the menu button and open at the side. It goes by its own width, so both of these are the same HTML. Add <code class="hd-code">data-stick</code> to keep it in view. To open a nav that’s somewhere else, give the button its id: <code class="hd-code">data-hd-burger="contents"</code> is this page’s own menu on a phone.</p>
             <div class="bk-demo" data-src>
               <header class="hd-top">
                 <a class="hd-brand" href="#around"><img src="assets.sample/thinkdj-logo.png" alt="" width="194" height="194" />thinkdj</a>
